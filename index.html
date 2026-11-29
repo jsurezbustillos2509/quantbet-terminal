@@ -13,26 +13,21 @@
   <script src="app.js" defer></script>
 </head>
 <body>
-  <!-- PANTALLA DE CONEXIÓN SEGURA (URL APPS SCRIPT + PIN) -->
+  <!-- PANTALLA DE ACCESO PRIVADO (SOLO PIN) -->
   <div id="auth-overlay" class="overlay hidden">
     <div class="auth-card">
       <div class="brand-badge">QUANTBET TERMINAL v1.0</div>
-      <h2>Conexión Privada</h2>
-      <p class="muted">Conecta tu backend de Google Apps Script. Tus credenciales se guardan únicamente en este dispositivo.</p>
+      <h2>Acceso Privado</h2>
+      <p class="muted">Ingresa tu PIN de seguridad para conectar con tu terminal en tiempo real.</p>
 
       <div class="field">
-        <label for="input-api-url">URL de Aplicación Web (termina en /exec)</label>
-        <input id="input-api-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" />
-      </div>
-
-      <div class="field">
-        <label for="input-api-pin">PIN de Seguridad (APP_PIN)</label>
+        <label for="input-api-pin">PIN de Seguridad</label>
         <input id="input-api-pin" type="password" inputmode="numeric" placeholder="••••" autocomplete="off" />
       </div>
 
       <div id="auth-error" class="error-box hidden"></div>
 
-      <button id="btn-connect" class="btn btn-primary btn-full">CONECTAR TERMINAL</button>
+      <button id="btn-connect" class="btn btn-primary btn-full">DESBLOQUEAR TERMINAL</button>
     </div>
   </div>
 
@@ -364,7 +359,7 @@
 
       <div class="card">
         <button id="btn-reset-connection" class="btn btn-danger-outline btn-full">
-          DESCONECTAR / CAMBIAR URL O PIN
+          CERRAR SESIÓN
         </button>
       </div>
     </section>

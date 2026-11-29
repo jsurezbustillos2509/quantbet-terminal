@@ -3,8 +3,9 @@
  * Arquitectura: Mobile-First SPA + Google Apps Script JSON Proxy
  */
 
+const FIXED_API_URL = 'PEGA_AQUI_TU_URL_EXEC';
+
 const STORAGE_KEYS = {
-  API_URL: 'quantbet_api_url_v1',
   API_PIN: 'quantbet_api_pin_v1'
 };
 
@@ -15,7 +16,7 @@ const PERFIL_META = {
 };
 
 const state = {
-  apiUrl: localStorage.getItem(STORAGE_KEYS.API_URL) || '',
+  apiUrl: FIXED_API_URL,
   apiPin: localStorage.getItem(STORAGE_KEYS.API_PIN) || '',
   dashboard: null,
   chartMode: 'bankroll',   // 'bankroll' | 'drawdown'
@@ -160,34 +161,32 @@ async function apiCall(action, data = {}) {
 }
 
 async function handleConnect() {
-  const url = $('input-api-url').value.trim();
   const pin = $('input-api-pin').value.trim();
   const errBox = $('auth-error');
 
   errBox.classList.add('hidden');
 
-  if (!url.startsWith('https://script.google.com/') || !url.endsWith('/exec')) {
-    errBox.textContent = 'La URL debe empezar por https://script.google.com/ y terminar en /exec.';
+  if (!FIXED_API_URL.startsWith('https://script.google.com/') || !FIXED_API_URL.endsWith('/exec')) {
+    errBox.textContent = 'Falta pegar tu URL real en FIXED_API_URL dentro de app.js.';
     errBox.classList.remove('hidden');
     return;
   }
 
   if (!pin) {
-    errBox.textContent = 'Ingresa tu APP_PIN configurado en Apps Script.';
+    errBox.textContent = 'Ingresa tu PIN de seguridad.';
     errBox.classList.remove('hidden');
     return;
   }
 
-  state.apiUrl = url;
+  state.apiUrl = FIXED_API_URL;
   state.apiPin = pin;
 
   try {
     const res = await apiCall('getDashboard');
-    localStorage.setItem(STORAGE_KEYS.API_URL, url);
     localStorage.setItem(STORAGE_KEYS.API_PIN, pin);
     $('auth-overlay').classList.add('hidden');
     applyDashboard(res);
-    showToast('Terminal conectada con éxito.', 'ok');
+    showToast('Terminal desbloqueada.', 'ok');
   } catch (err) {
     errBox.textContent = err.message;
     errBox.classList.remove('hidden');
@@ -884,11 +883,9 @@ async function handleSavePrompt() {
 }
 
 function handleResetConnection() {
-  const ok = window.confirm('¿Desconectar este dispositivo para cambiar la URL de Apps Script o el PIN?');
+  const ok = window.confirm('¿Cerrar sesión en este dispositivo?');
   if (!ok) return;
-  localStorage.removeItem(STORAGE_KEYS.API_URL);
   localStorage.removeItem(STORAGE_KEYS.API_PIN);
-  state.apiUrl = '';
   state.apiPin = '';
   openAuthOverlay();
 }
@@ -908,7 +905,6 @@ function switchView(viewId) {
 }
 
 function openAuthOverlay(errorMsg = '') {
-  $('input-api-url').value = state.apiUrl || '';
   $('input-api-pin').value = '';
   const errBox = $('auth-error');
   if (errorMsg) {
@@ -918,6 +914,7 @@ function openAuthOverlay(errorMsg = '') {
     errBox.classList.add('hidden');
   }
   $('auth-overlay').classList.remove('hidden');
+  setTimeout(() => $('input-api-pin').focus(), 100);
 }
 
 function setLoading(isLoading) {
