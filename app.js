@@ -3,7 +3,7 @@
  * Arquitectura: Mobile-First SPA + Google Apps Script JSON Proxy
  */
 
-const FIXED_API_URL = 'PEGA_AQUI_TU_URL_EXEC';
+const FIXED_API_URL = 'https://script.google.com/macros/s/AKfycbyDn_8LTDE9y4o_gTcqa-vJ8oCER0kawjE_l7MyawdBFBsdTBMSdozK_fBI4l16ltKU/exec';
 
 const STORAGE_KEYS = {
   API_PIN: 'quantbet_api_pin_v1'
@@ -35,7 +35,7 @@ const $ = (id) => document.getElementById(id);
 document.addEventListener('DOMContentLoaded', () => {
   bindEvents();
 
-  if (!state.apiUrl || !state.apiPin) {
+  if (!state.apiUrl || !state.apiUrl.endsWith('/exec') || !state.apiPin) {
     openAuthOverlay();
   } else {
     loadDashboard();
