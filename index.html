@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B0E11" />
+  <title>QUANTBET TERMINAL — Gestión +EV</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <!-- PANTALLA DE CONEXIÓN SEGURA (URL APPS SCRIPT + PIN) -->
+  <div id="auth-overlay" class="overlay hidden">
+    <div class="auth-card">
+      <div class="brand-badge">QUANTBET TERMINAL v1.0</div>
+      <h2>Conexión Privada</h2>
+      <p class="muted">Conecta tu backend de Google Apps Script. Tus credenciales se guardan únicamente en este dispositivo.</p>
+
+      <div class="field">
+        <label for="input-api-url">URL de Aplicación Web (termina en /exec)</label>
+        <input id="input-api-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" />
+      </div>
+
+      <div class="field">
+        <label for="input-api-pin">PIN de Seguridad (APP_PIN)</label>
+        <input id="input-api-pin" type="password" inputmode="numeric" placeholder="••••" autocomplete="off" />
+      </div>
+
+      <div id="auth-error" class="error-box hidden"></div>
+
+      <button id="btn-connect" class="btn btn-primary btn-full">CONECTAR TERMINAL</button>
+    </div>
+  </div>
+
+  <!-- CARGADOR GLOBAL Y NOTIFICACIONES TOAST -->
+  <div id="global-loader" class="loader-bar hidden"></div>
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- BARRA SUPERIOR FIJA -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="logo-dot"></div>
+      <div>
+        <div class="logo-title">QUANTBET</div>
+        <div id="last-sync-text" class="sync-sub">Sincronizando...</div>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <button id="btn-mode-toggle" class="mode-pill mode-sim" title="Cambiar entre Simulación y Dinero Real">
+        <span class="pulse-dot"></span>
+        <span id="mode-badge-text">SIMULACION</span>
+      </button>
+      <button id="btn-refresh" class="icon-btn" title="Actualizar datos">↻</button>
+    </div>
+  </header>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <main class="container">
+    <!-- ALERTAS POKA-YOKE (STOP-LOSS / ANTI-TILT / STOP-WIN DOMINGO) -->
+    <section id="alerts-container" class="alerts-stack"></section>
+
+    <!-- ================================================================ -->
+    <!-- VISTA 1: TERMINAL / DASHBOARD                                    -->
+    <!-- ================================================================ -->
+    <section id="view-dashboard" class="view-section active">
+      <!-- TARJETA HERO DE BANKROLL -->
+      <div class="card hero-card">
+        <div class="hero-top">
+          <div>
+            <span class="label-xs">BANKROLL ACTIVO (BOB)</span>
+            <div id="kpi-bankroll" class="hero-amount mono">0.00</div>
+          </div>
+          <div class="hero-right">
+            <span id="kpi-perfil-tag" class="tag tag-green">CONSERVADOR</span>
+            <button id="btn-open-mov-modal" class="btn-mini">± Caja</button>
+          </div>
+        </div>
+        <div class="hero-bottom">
+          <div>
+            <span class="label-xs">P&amp;L HOY</span>
+            <div id="kpi-pnl-hoy" class="mono bold">0.00 BOB</div>
+          </div>
+          <div class="text-right">
+            <span class="label-xs">STOP-LOSS DIARIO</span>
+            <div id="kpi-stop-loss-info" class="mono muted-val">8% (-80.00 BOB)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GRILLA DE 6 KPIs FINANCIEROS -->
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <span class="label-xs">YIELD</span>
+          <div id="kpi-yield" class="kpi-val mono">0.0%</div>
+        </div>
+        <div class="kpi-box">
+          <span class="label-xs">ROI</span>
+          <div id="kpi-roi" class="kpi-val mono">0.0%</div>
+        </div>
+        <div class="kpi-box">
+          <span class="label-xs">WIN RATE</span>
+          <div id="kpi-winrate" class="kpi-val mono">0.0%</div>
+        </div>
+        <div class="kpi-box">
+          <span class="label-xs">CLV MEDIO</span>
+          <div id="kpi-clv" class="kpi-val mono">0.0%</div>
+        </div>
+        <div class="kpi-box">
+          <span class="label-xs">DRAWDOWN MAX</span>
+          <div id="kpi-drawdown" class="kpi-val mono">0.0%</div>
+        </div>
+        <div class="kpi-box">
+          <span class="label-xs">RACHA ACTUAL</span>
+          <div id="kpi-racha" class="kpi-val mono">0</div>
+        </div>
+      </div>
+
+      <!-- GRÁFICO INTERACTIVO DE CURVA DE CAPITAL / DRAWDOWN -->
+      <div class="card">
+        <div class="card-header">
+          <h3>Curva de Rendimiento</h3>
+          <div class="seg-control">
+            <button id="btn-chart-bankroll" class="seg-btn active">Bankroll</button>
+            <button id="btn-chart-drawdown" class="seg-btn">Drawdown %</button>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="main-chart"></canvas>
+        </div>
+      </div>
+
+      <!-- SELECTOR DE PERFIL DE RIESGO CON CANDADO ANTI-TILT -->
+      <div class="card">
+        <div class="card-header">
+          <h3>Perfil de Riesgo (Poka-Yoke)</h3>
+          <span class="label-xs">1u = 0.5% / 0.75% / 1.0%</span>
+        </div>
+        <div class="profile-grid">
+          <button class="profile-btn" data-perfil="CONSERVADOR">
+            <strong>Conservador</strong>
+            <span class="mono">Max 5% | SL 8%</span>
+          </button>
+          <button class="profile-btn" data-perfil="MODERADO">
+            <strong>Moderado</strong>
+            <span class="mono">Max 7.5% | SL 12%</span>
+          </button>
+          <button class="profile-btn" data-perfil="AGRESIVO">
+            <strong>Agresivo</strong>
+            <span class="mono">Max 10% | SL 15%</span>
+          </button>
+        </div>
+        <div id="cooldown-status-text" class="helper-note">Candado Anti-Tilt: Verificando estado...</div>
+      </div>
+
+      <!-- TABLA FINANCIERA COMPACTA POR DEPORTE Y MERCADO -->
+      <div class="card">
+        <div class="card-header">
+          <h3>Auditoría por Deporte y Mercado</h3>
+          <span class="label-xs">Feed compacto para Gemini</span>
+        </div>
+        <div class="table-scroll">
+          <table class="fin-table">
+            <thead>
+              <tr>
+                <th>Categoría</th>
+                <th>Ap.</th>
+                <th>WR%</th>
+                <th>P&amp;L (BOB)</th>
+                <th>Yield</th>
+              </tr>
+            </thead>
+            <tbody id="cat-table-body">
+              <tr><td colspan="5" class="muted center">Cargando métricas...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VISTA 2: PICKS DEL DÍA (MOTOR IA - LISTO PARA SPRINT 2)          -->
+    <!-- ================================================================ -->
+    <section id="view-picks" class="view-section">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>Radar de Picks IA (+EV)</h3>
+            <p class="muted-sm">Embudo Híbrido + Gemini Grounding en español</p>
+          </div>
+          <button id="btn-scan-now" class="btn btn-primary btn-sm">⚡ Escanear</button>
+        </div>
+      </div>
+      <div id="picks-list" class="stack-gap"></div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VISTA 3: OPERAR + CALCULADORA METABET +EV                        -->
+    <!-- ================================================================ -->
+    <section id="view-operar" class="view-section">
+      <div class="card">
+        <div class="card-header">
+          <h3>Registrar Ticket &amp; Calc Metabet</h3>
+          <span class="tag tag-amber">Divisa: BOB</span>
+        </div>
+
+        <form id="form-nueva-apuesta" class="form-grid">
+          <div class="row-2">
+            <div class="field">
+              <label for="bet-tipo">Ticket</label>
+              <select id="bet-tipo">
+                <option value="SIMPLE">SIMPLE</option>
+                <option value="COMBINADA">COMBINADA (Máx 3)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="bet-deporte">Deporte</label>
+              <select id="bet-deporte">
+                <option value="Futbol">Fútbol</option>
+                <option value="LoL">League of Legends</option>
+                <option value="Tenis">Tenis</option>
+                <option value="F1">Fórmula 1</option>
+                <option value="NBA">NBA</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label for="bet-liga">Liga / Torneo</label>
+              <input id="bet-liga" type="text" placeholder="Ej: Premier League" required />
+            </div>
+            <div class="field">
+              <label for="bet-mercado">Mercado</label>
+              <select id="bet-mercado">
+                <option value="1X2">1X2</option>
+                <option value="Doble Oportunidad">Doble Oportunidad</option>
+                <option value="Over/Under">Over/Under</option>
+                <option value="Corners">Corners</option>
+                <option value="Tarjetas">Tarjetas</option>
+                <option value="Handicap">Handicap</option>
+                <option value="Ganador Mapa/Serie">Ganador Mapa/Serie (LoL)</option>
+                <option value="Top 10/H2H">Top 10 / H2H (F1)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="bet-evento">Evento / Partido</label>
+            <input id="bet-evento" type="text" placeholder="Ej: Arsenal vs Chelsea" required />
+          </div>
+
+          <div class="field">
+            <label for="bet-seleccion">Selección exacta</label>
+            <input id="bet-seleccion" type="text" placeholder="Ej: Arsenal o Empate (1X)" required />
+          </div>
+
+          <!-- CALCULADORA INLINE METABET +EV -->
+          <div class="ev-panel">
+            <div class="ev-panel-head">
+              <span class="label-xs">CALCULADORA DE VALOR (+EV) METABET</span>
+              <span id="ev-live-badge" class="tag">Ingresa cuotas</span>
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label for="bet-cuota-sharp">Cuota Sharp Ref.</label>
+                <input id="bet-cuota-sharp" type="number" step="0.01" min="1.01" placeholder="1.62" />
+              </div>
+              <div class="field">
+                <label for="bet-cuota-metabet">Cuota Metabet *</label>
+                <input id="bet-cuota-metabet" type="number" step="0.01" min="1.02" placeholder="1.65" required />
+              </div>
+            </div>
+            <div id="ev-live-detail" class="ev-detail mono">Compara la cuota justa global contra lo que paga Metabet.</div>
+          </div>
+
+          <!-- MEDIDOR ANIMADO DE STAKE (1-10) -->
+          <div class="stake-panel">
+            <div class="stake-head">
+              <span class="label-xs">NIVEL DE CONFIANZA (STAKE)</span>
+              <span id="stake-value-display" class="stake-num mono">STAKE 2 / 10</span>
+            </div>
+            <input id="bet-stake-range" type="range" min="1" max="10" value="2" />
+            <div class="stake-bar-track">
+              <div id="stake-bar-fill" class="stake-bar-fill" style="width: 20%;"></div>
+            </div>
+            <div class="row-2 stake-money-row">
+              <div class="field">
+                <label for="bet-monto-bob">Monto a apostar (BOB)</label>
+                <input id="bet-monto-bob" type="number" step="0.50" min="1" required />
+              </div>
+              <div class="stake-calc-box">
+                <span id="stake-pct-display" class="label-xs">1.0% del bank</span>
+                <div id="potential-profit-bob" class="mono green">+0.00 BOB netos</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="bet-notas">Notas / Justificación (opcional)</label>
+            <input id="bet-notas" type="text" placeholder="Ej: Bajas defensivas confirmadas" />
+          </div>
+
+          <button id="btn-submit-bet" type="submit" class="btn btn-primary btn-full">
+            REGISTRAR APUESTA EN BANK
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VISTA 4: HISTORIAL, LIQUIDACIÓN Y AJUSTES                        -->
+    <!-- ================================================================ -->
+    <section id="view-historial" class="view-section">
+      <div class="card">
+        <div class="card-header">
+          <h3>Historial de Tickets</h3>
+          <div class="seg-control">
+            <button id="btn-hist-pendientes" class="seg-btn active">Pendientes</button>
+            <button id="btn-hist-cerradas" class="seg-btn">Cerradas</button>
+            <button id="btn-hist-todas" class="seg-btn">Todas</button>
+          </div>
+        </div>
+        <div id="bets-list" class="stack-gap"></div>
+      </div>
+
+      <!-- SELECTOR DE TURNO SEMANAL ROTATIVO -->
+      <div class="card">
+        <div class="card-header">
+          <h3>Turno Semanal Rotativo</h3>
+          <span class="label-xs">Horario reporte Telegram</span>
+        </div>
+        <div class="profile-grid">
+          <button class="turno-btn" data-turno="MANANA">
+            <strong>Mañana</strong>
+            <span class="mono">Brief 13:30</span>
+          </button>
+          <button class="turno-btn" data-turno="TARDE">
+            <strong>Tarde</strong>
+            <span class="mono">Brief 08:30</span>
+          </button>
+          <button class="turno-btn" data-turno="NOCHE">
+            <strong>Noche</strong>
+            <span class="mono">Brief 16:30</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- EDITOR DE SYSTEM PROMPT DE GEMINI -->
+      <div class="card">
+        <div class="card-header">
+          <h3>System Prompt de Gemini</h3>
+          <span class="label-xs">Editable sin tocar código</span>
+        </div>
+        <div class="field">
+          <textarea id="textarea-system-prompt" rows="4" placeholder="Instrucciones maestras para Gemini..."></textarea>
+        </div>
+        <button id="btn-save-prompt" class="btn btn-secondary btn-full">GUARDAR PROMPT EN CONFIG</button>
+      </div>
+
+      <div class="card">
+        <button id="btn-reset-connection" class="btn btn-danger-outline btn-full">
+          DESCONECTAR / CAMBIAR URL O PIN
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: LIQUIDAR APUESTA (CON CUOTA DE CIERRE PARA CLV) -->
+  <div id="modal-liquidar" class="overlay hidden">
+    <div class="modal-card">
+      <div class="card-header">
+        <h3>Liquidar Ticket</h3>
+        <button id="btn-close-liq" class="icon-btn">✕</button>
+      </div>
+      <input type="hidden" id="liq-apuesta-id" />
+      <p id="liq-evento-label" class="muted"></p>
+
+      <div class="field">
+        <label for="liq-cuota-cierre">Cuota de cierre Sharp (opcional — calcula CLV %)</label>
+        <input id="liq-cuota-cierre" type="number" step="0.01" min="1.01" placeholder="Ej: 1.54 justo antes del inicio" />
+      </div>
+
+      <div class="liq-actions">
+        <button id="btn-liq-ganada" class="btn btn-primary">✔ GANADA</button>
+        <button id="btn-liq-perdida" class="btn btn-danger">✖ PERDIDA</button>
+        <button id="btn-liq-void" class="btn btn-secondary">↺ VOID (x1.0)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: DEPÓSITO / RETIRO DE BANKROLL -->
+  <div id="modal-movimiento" class="overlay hidden">
+    <div class="modal-card">
+      <div class="card-header">
+        <h3>Movimiento de Caja (BOB)</h3>
+        <button id="btn-close-mov" class="icon-btn">✕</button>
+      </div>
+      <div class="field">
+        <label for="mov-tipo">Tipo de movimiento</label>
+        <select id="mov-tipo">
+          <option value="DEPOSITO">DEPÓSITO (+ Capital)</option>
+          <option value="RETIRO">RETIRO (- Ganancias / Stop-Win)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="mov-monto">Monto en BOB</label>
+        <input id="mov-monto" type="number" step="1" min="1" placeholder="Ej: 200" />
+      </div>
+      <div class="field">
+        <label for="mov-notas">Nota</label>
+        <input id="mov-notas" type="text" placeholder="Ej: Retiro 30% Stop-Win domingo" />
+      </div>
+      <button id="btn-submit-mov" class="btn btn-primary btn-full">REGISTRAR EN LIBRO MAYOR</button>
+    </div>
+  </div>
+
+  <!-- BARRA INFERIOR DE NAVEGACIÓN (MOBILE-FIRST) -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-view="view-dashboard">
+      <span class="nav-ico">◈</span>
+      <span>Terminal</span>
+    </button>
+    <button class="nav-btn" data-view="view-picks">
+      <span class="nav-ico">⚡</span>
+      <span>Picks IA</span>
+    </button>
+    <button class="nav-btn" data-view="view-operar">
+      <span class="nav-ico">＋</span>
+      <span>Operar</span>
+    </button>
+    <button class="nav-btn" data-view="view-historial">
+      <span class="nav-ico">≡</span>
+      <span>Tickets</span>
+      <span id="badge-pendientes" class="nav-badge hidden">0</span>
+    </button>
+  </nav>
+</body>
+</html>
