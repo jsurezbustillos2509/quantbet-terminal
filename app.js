@@ -83,10 +83,8 @@ function bindEvents() {
     btn.addEventListener('click', () => handleChangeTurno(btn.dataset.turno));
   });
 
-  // Escaneo IA (Preparado para Sprint 2)
-  $('btn-scan-now').addEventListener('click', () => {
-    showToast('El Radar IA (Embudo + Gemini Grounding) se activa en el Sprint 2. Ya puedes operar y validar tu bank en "Operar".', 'warn');
-  });
+  // Escaneo IA en vivo (Embudo Híbrido + Gemini — Sprint 2)
+  $('btn-scan-now').addEventListener('click', handleScanFutbol);
 
   // Formulario Operar + Calculadora Metabet +EV + Medidor Stake
   $('bet-cuota-sharp').addEventListener('input', updateLiveEvCalculator);
@@ -203,6 +201,26 @@ async function loadDashboard(showConfirmToast = false) {
     if (err.message.toLowerCase().includes('pin')) {
       openAuthOverlay(err.message);
     }
+  }
+}
+
+async function handleScanFutbol() {
+  if (state.busy) return;
+  const btn = $('btn-scan-now');
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '⏳ Escaneando...';
+
+  try {
+    showToast('Ejecutando Embudo Matemático + Gemini IA (~10 s)...', 'warn');
+    const res = await apiCall('escanearFutbol');
+    if (res.dashboard) applyDashboard(res.dashboard);
+    showToast(res.mensaje || 'Escaneo completado.', res.picks_creados > 0 ? 'ok' : 'warn');
+  } catch (err) {
+    showToast(err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = originalText;
   }
 }
 
@@ -505,6 +523,9 @@ function renderPicksList() {
           <span>Prob: ${probPct.toFixed(1)}%</span>
           <span>Ref: ${Number(p.cuota_sharp_ref || 0).toFixed(2)}</span>
           <span>Min +EV: ${Number(p.cuota_minima_ev || 0).toFixed(2)}</span>
+        </div>
+        <div class="stake-bar-track" style="margin:8px 0 2px;">
+          <div class="stake-bar-fill" style="width:${Math.min(100, p.stake_sugerido * 10)}%;"></div>
         </div>
 
         <div class="row-2" style="margin-top:10px; align-items:end;">
