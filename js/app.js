@@ -713,14 +713,7 @@ function renderPicksList() {
       `;
     }
 
-    // Botones rápidos 1-clic para liquidar manualmente picks iniciados / vencidos
-    const manualLiqBlock = (!isConcluido && isStarted) ? `
-      <div class="pick-manual-liq">
-        <button class="btn btn-primary btn-manual-liq" data-id="${escapeHtml(p.pick_id)}" data-est="GANADA">✔ Ganada</button>
-        <button class="btn btn-danger btn-manual-liq" data-id="${escapeHtml(p.pick_id)}" data-est="PERDIDA">✖ Perdida</button>
-        <button class="btn btn-secondary btn-manual-liq" data-id="${escapeHtml(p.pick_id)}" data-est="VOID">↺ Void</button>
-      </div>
-    ` : '';
+    const manualLiqBlock = '';
 
     // Estado del botón de registro en Bank (bloqueado automáticamente al iniciar el partido)
     let actionBtnHtml = '';
@@ -784,13 +777,9 @@ function renderPicksList() {
               ${p.fuentes_grounding ? `<div class="pick-back-sources">Fuentes: ${escapeHtml(p.fuentes_grounding)}</div>` : ''}
             </div>
 
-            <div>
-              <span class="label-xs" style="margin-bottom:4px;">CONTROL MANUAL DE AUDITORÍA IA</span>
-              <div class="pick-manual-liq" style="margin-top:0; padding-top:6px;">
-                <button class="btn btn-secondary btn-manual-liq" data-id="${escapeHtml(p.pick_id)}" data-est="GANADA">✔ Ganada</button>
-                <button class="btn btn-secondary btn-manual-liq" data-id="${escapeHtml(p.pick_id)}" data-est="PERDIDA">✖ Perdida</button>
-                <button class="btn btn-secondary btn-manual-liq" data-id="${escapeHtml(p.pick_id)}" data-est="${isConcluido ? 'ABIERTO' : 'VOID'}">${isConcluido ? '↺ Reabrir' : '↺ Void'}</button>
-              </div>
+            <div class="pick-result-banner mono" style="margin-top:6px;">
+              <span class="label-xs">AUDITORÍA IA</span>
+              <span class="${isConcluido ? 'green' : 'amber'}">${isConcluido ? '✔ CERRADO VÍA /SCORES' : '⚡ LIQUIDACIÓN AUTOMÁTICA'}</span>
             </div>
           </div>
         </div>
@@ -854,12 +843,7 @@ function renderPicksList() {
     });
   });
 
-  // Botones de liquidación manual 1-clic
-  container.querySelectorAll('.btn-manual-liq').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      handleLiquidarPickManual(btn.dataset.id, btn.dataset.est);
-    });
-  });
+  
 }
 
 /* ============================================================================
