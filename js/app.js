@@ -714,46 +714,64 @@ function renderPicksList() {
     }
 
     return `
-      <div class="ticket-card ${cardClass}" data-pick-id="${escapeHtml(p.pick_id)}">
-        <div class="ticket-top">
-          <span class="label-xs">${escapeHtml(p.deporte)} · ${escapeHtml(p.liga)} · ${escapeHtml(fechaLabel)} GMT-4</span>
-          <span class="tag ${badgeClass}">${escapeHtml(badgeText)}</span>
-        </div>
-        <div class="ticket-event">${escapeHtml(p.evento)}</div>
-        <div class="ticket-sel">${escapeHtml(p.mercado)}: <strong>${escapeHtml(p.seleccion)}</strong></div>
+      <div class="pick-flip-scene" data-pick-id="${escapeHtml(p.pick_id)}">
+        <div class="pick-flip-inner">
+          <!-- CARA FRONTAL: OPERACIÓN RÁPIDA + METABET +EV -->
+          <div class="pick-face pick-face-front ticket-card ${cardClass}">
+            <div class="ticket-top">
+              <span class="label-xs">${escapeHtml(p.deporte)} · ${escapeHtml(p.liga)} · ${escapeHtml(fechaLabel)} GMT-4</span>
+              <span class="tag ${badgeClass}">${escapeHtml(badgeText)}</span>
+            </div>
+            <div class="ticket-event">${escapeHtml(p.evento)}</div>
+            <div class="ticket-sel">${escapeHtml(p.mercado)}: <strong>${escapeHtml(p.seleccion)}</strong></div>
 
-        <div class="ticket-meta">
-          <span class="green bold">STAKE ${p.stake_sugerido}/10</span>
-          <span>Sug: ${fmtMoney(montoSug)} BOB</span>
-          <span>Prob: ${probPct.toFixed(1)}%</span>
-          <span>Ref: ${Number(p.cuota_sharp_ref || 0).toFixed(2)}</span>
-          <span>Min +EV: ${Number(p.cuota_minima_ev || 0).toFixed(2)}</span>
-        </div>
-        <div class="stake-bar-track" style="margin:8px 0 2px;">
-          <div class="stake-bar-fill" style="width:${Math.min(100, p.stake_sugerido * 10)}%;"></div>
-        </div>
+            <div class="ticket-meta">
+              <span class="green bold">STAKE ${p.stake_sugerido}/10</span>
+              <span>Sug: ${fmtMoney(montoSug)} BOB</span>
+              <span>Prob: ${probPct.toFixed(1)}%</span>
+              <span>Ref: ${Number(p.cuota_sharp_ref || 0).toFixed(2)}</span>
+              <span>Min +EV: ${Number(p.cuota_minima_ev || 0).toFixed(2)}</span>
+            </div>
+            <div class="stake-bar-track" style="margin:8px 0 2px;">
+              <div class="stake-bar-fill" style="width:${Math.min(100, p.stake_sugerido * 10)}%;"></div>
+            </div>
 
-        ${middleBlock}
-        ${manualLiqBlock}
+            ${middleBlock}
+            ${manualLiqBlock}
 
-        <details style="margin-top:10px;">
-          <summary class="muted" style="cursor:pointer;">Ver argumentos, riesgos y control manual</summary>
-          <div style="margin-top:8px; font-size:12px;">
-            <strong class="green">A favor:</strong>
-            <ul style="padding-left:18px; margin:4px 0 8px;">${argsHtml || '<li>Sin detalle</li>'}</ul>
-            <strong class="amber">Riesgos cualitativos:</strong>
-            <ul style="padding-left:18px; margin:4px 0 8px;">${riesgosHtml || '<li>Sin detalle</li>'}</ul>
-            <div class="pick-manual-liq" style="margin-top:6px;">
-              <button class="btn btn-secondary btn-manual-liq" data-id="${escapeHtml(p.pick_id)}" data-est="GANADA">Marcar ✔</button>
-              <button class="btn btn-secondary btn-manual-liq" data-id="${escapeHtml(p.pick_id)}" data-est="PERDIDA">Marcar ✖</button>
-              <button class="btn btn-secondary btn-manual-liq" data-id="${escapeHtml(p.pick_id)}" data-est="${isConcluido ? 'ABIERTO' : 'VOID'}">${isConcluido ? '↺ Reabrir' : 'Marcar Void'}</button>
+            <div class="ticket-footer">
+              <button type="button" class="flip-trigger-btn btn-flip-pick">↻ Análisis 3D</button>
+              ${actionBtnHtml}
             </div>
           </div>
-        </details>
 
-        <div class="ticket-footer">
-          <span class="label-xs">${escapeHtml(p.pick_id)}</span>
-          ${actionBtnHtml}
+          <!-- REVERSO 3D: AUDITORÍA ESTADÍSTICA, RIESGOS Y CONTROL MANUAL -->
+          <div class="pick-face pick-face-back ticket-card ${cardClass}">
+            <div>
+              <div class="ticket-top">
+                <span class="label-xs mono">${escapeHtml(p.pick_id)} · EXPEDIENTE IA</span>
+                <button type="button" class="flip-trigger-btn btn-flip-pick">↺ Volver</button>
+              </div>
+              <div class="ticket-event" style="margin-bottom:8px;">${escapeHtml(p.evento)}</div>
+
+              <strong class="green" style="font-size:12px;">▲ Argumentos Estadísticos</strong>
+              <ul class="pick-back-list">${argsHtml || '<li>Sin detalle estadístico</li>'}</ul>
+
+              <strong class="amber" style="font-size:12px;">▼ Riesgos Cualitativos</strong>
+              <ul class="pick-back-list">${riesgosHtml || '<li>Sin detalle cualitativo</li>'}</ul>
+
+              ${p.fuentes_grounding ? `<div class="pick-back-sources">Fuentes: ${escapeHtml(p.fuentes_grounding)}</div>` : ''}
+            </div>
+
+            <div>
+              <span class="label-xs" style="margin-bottom:4px;">CONTROL MANUAL DE AUDITORÍA IA</span>
+              <div class="pick-manual-liq" style="margin-top:0; padding-top:6px;">
+                <button class="btn btn-secondary btn-manual-liq" data-id="${escapeHtml(p.pick_id)}" data-est="GANADA">✔ Ganada</button>
+                <button class="btn btn-secondary btn-manual-liq" data-id="${escapeHtml(p.pick_id)}" data-est="PERDIDA">✖ Perdida</button>
+                <button class="btn btn-secondary btn-manual-liq" data-id="${escapeHtml(p.pick_id)}" data-est="${isConcluido ? 'ABIERTO' : 'VOID'}">${isConcluido ? '↺ Reabrir' : '↺ Void'}</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     `;
@@ -801,6 +819,17 @@ function renderPicksList() {
       updateStakeCalculator(true);
       switchView('view-operar');
       showToast(`Pick ${pick.pick_id} cargado. Verifica la cuota en Metabet y confirma.`, 'ok');
+    });
+  });
+
+  // Botones de giro 3D 180° (Frente <-> Reverso)
+  container.querySelectorAll('.btn-flip-pick').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const scene = btn.closest('.pick-flip-scene');
+      if (scene) {
+        scene.classList.toggle('is-flipped');
+        if (window.QuantMotion) window.QuantMotion.haptic('flip');
+      }
     });
   });
 
@@ -1130,6 +1159,7 @@ function switchView(viewId) {
   document.querySelectorAll('.nav-btn').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.view === viewId);
   });
+  if (window.QuantMotion) window.QuantMotion.onViewSwitch(viewId);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -1158,6 +1188,9 @@ function showToast(msg, type = 'ok') {
   el.className = `toast ${type === 'error' ? 'toast-error' : type === 'warn' ? 'toast-warn' : ''}`;
   el.textContent = msg;
   container.appendChild(el);
+  if (window.QuantMotion) {
+    window.QuantMotion.haptic(type === 'error' ? 'error' : type === 'warn' ? 'warn' : 'success');
+  }
   setTimeout(() => el.remove(), 4200);
 }
 

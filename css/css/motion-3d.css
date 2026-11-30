@@ -1,0 +1,236 @@
+/* ============================================================================
+ * QUANTBET TERMINAL v1.5 — MOTOR CSS 3D MOTION (60 FPS GPU-ACCELERATED)
+ * Incluye: Tilt Metálico 3D, Flip 180° Grid-Safe, Transiciones Z y Modo Eco
+ * ========================================================================== */
+
+/* Botón 3D / ECO en Topbar */
+.motion-pill-btn {
+  width: auto;
+  min-width: 38px;
+  padding: 0 9px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.motion-pill-btn.active {
+  color: var(--gold);
+  border-color: rgba(212, 175, 55, 0.55);
+  background: var(--gold-dim);
+  box-shadow: 0 0 14px -4px rgba(212, 175, 55, 0.55);
+}
+
+/* ============================================================================
+ * 1. TRANSICIÓN ESPACIAL Z ENTRE PESTAÑAS + ENTRADA ESCALONADA (STAGGER)
+ * ========================================================================== */
+.view-section.active {
+  animation: spatialEnterZ 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes spatialEnterZ {
+  0% {
+    opacity: 0;
+    transform: perspective(1100px) translate3d(0, 18px, -42px) scale(0.975);
+    filter: blur(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1100px) translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+}
+
+.stagger-ready {
+  animation: staggerRise 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--stagger-i, 0) * 48ms);
+}
+
+@keyframes staggerRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* ============================================================================
+ * 2. TARJETA HERO METÁLICA 3D (GIROSCOPIO + CURSOR + REFLEJO ESPECULAR)
+ * ========================================================================== */
+.tilt-3d-card {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(0);
+  transition: box-shadow 0.25s ease;
+  will-change: transform;
+}
+
+.metallic-sheen {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+  opacity: var(--sheen-o, 0.55);
+  background: radial-gradient(
+    circle at var(--mx, 50%) var(--my, 30%),
+    rgba(246, 226, 153, 0.26) 0%,
+    rgba(255, 255, 255, 0.11) 18%,
+    rgba(0, 230, 118, 0.06) 36%,
+    transparent 64%
+  );
+  transition: opacity 0.3s ease;
+}
+
+.tilt-3d-card .hero-top,
+.tilt-3d-card .hero-bottom {
+  position: relative;
+  z-index: 3;
+  transform: translateZ(14px);
+}
+
+/* Micro-profundidad en tarjetas KPI y botones interactivos */
+.kpi-box {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.kpi-box:active {
+  transform: scale(0.965);
+  border-color: rgba(212, 175, 55, 0.42);
+}
+
+/* ============================================================================
+ * 3. TARJETAS DE PICKS GIRATORIAS 3D FLIP 180° (ARQUITECTURA GRID-SAFE)
+ * ========================================================================== */
+.pick-flip-scene {
+  perspective: 1300px;
+  -webkit-perspective: 1300px;
+}
+
+.pick-flip-inner {
+  display: grid;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.pick-flip-scene.is-flipped .pick-flip-inner {
+  transform: rotateY(180deg);
+}
+
+.pick-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+}
+
+.pick-face-front {
+  transform: rotateY(0deg);
+  z-index: 2;
+  pointer-events: auto;
+}
+
+.pick-face-back {
+  transform: rotateY(180deg);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  border-color: rgba(212, 175, 55, 0.35);
+  background: linear-gradient(155deg, rgba(22, 26, 36, 0.96) 0%, rgba(10, 13, 20, 0.98) 100%);
+  pointer-events: none;
+}
+
+/* Poka-Yoke táctil: solo la cara visible recibe toques */
+.pick-flip-scene.is-flipped .pick-face-front {
+  pointer-events: none;
+}
+
+.pick-flip-scene.is-flipped .pick-face-back {
+  pointer-events: auto;
+}
+
+.flip-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--gold-dim);
+  color: var(--gold);
+  border: 1px solid rgba(212, 175, 55, 0.42);
+  border-radius: 8px;
+  padding: 5px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: transform 0.16s ease, background 0.2s ease;
+}
+
+.flip-trigger-btn:active {
+  transform: scale(0.93);
+  background: rgba(212, 175, 55, 0.26);
+}
+
+.pick-back-list {
+  padding-left: 17px;
+  margin: 4px 0 8px;
+  font-size: 12px;
+  color: #D5DCE4;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pick-back-sources {
+  font-size: 11px;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+  word-break: break-word;
+}
+
+/* ============================================================================
+ * 4. MODO ECO / AHORRO DE BATERÍA (VELOCIDAD PURA SIN 3D)
+ * ========================================================================== */
+body.eco-mode .view-section.active,
+body.eco-mode .stagger-ready {
+  animation: none !important;
+  filter: none !important;
+}
+
+body.eco-mode .tilt-3d-card {
+  transform: none !important;
+  will-change: auto;
+}
+
+body.eco-mode .metallic-sheen {
+  opacity: 0 !important;
+}
+
+body.eco-mode .pick-flip-inner {
+  transition: transform 0.2s ease !important;
+}
+
+body.eco-mode .card,
+body.eco-mode .topbar,
+body.eco-mode .bottom-nav {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-section.active,
+  .stagger-ready {
+    animation: none !important;
+  }
+  .pick-flip-inner {
+    transition: transform 0.2s ease;
+  }
+}
