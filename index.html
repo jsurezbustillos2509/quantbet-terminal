@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="css/effects-ui.css" />
   <link rel="stylesheet" href="css/v2-live.css" />
   <link rel="stylesheet" href="css/v2-charts.css" />
+  <link rel="stylesheet" href="css/v2-deck-parlay.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.49.1/dist/apexcharts.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" defer></script>
@@ -30,6 +31,8 @@
   <script src="js/effects-ui.js" defer></script>
   <script src="js/live-pulse.js" defer></script>
   <script src="js/charts-pro.js" defer></script>
+  <script src="js/parlay-dock.js" defer></script>
+  <script src="js/swipe-deck.js" defer></script>
   <script src="js/app.js" defer></script>
 </head>
 <body>
@@ -323,6 +326,16 @@
         </select>
       </div>
 
+      <!-- INTERRUPTOR DE EXPERIENCIA: LISTA CLÁSICA vs. MAZO TÁCTIL 3D -->
+      <div class="view-mode-row">
+        <span class="label-xs">MODO DE EXPLORACIÓN</span>
+        <div class="seg-control">
+          <button type="button" id="btn-mode-lista" class="seg-btn active">≡ Lista</button>
+          <button type="button" id="btn-mode-mazo" class="seg-btn">🃏 Mazo 3D (0)</button>
+        </div>
+      </div>
+
+      <div id="picks-swipe-stage" class="swipe-stage hidden"></div>
       <div id="picks-list" class="stack-gap"></div>
     </section>
 
@@ -374,6 +387,7 @@
                 <option value="Ganador Partido">Ganador Partido (Tenis / NBA)</option>
                 <option value="Ganador Mapa/Serie">Ganador Mapa/Serie (LoL)</option>
                 <option value="Top 10/H2H">Top 10 / H2H (F1)</option>
+                <option value="Combinada">Combinada (2–3 selecciones)</option>
               </select>
             </div>
           </div>

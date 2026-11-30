@@ -1,0 +1,343 @@
+/* ============================================================================
+ * QUANTBET TERMINAL v2.0 — BLOQUE 6C: MAZO TÁCTIL 3D & BOLETO DE COMBINADAS
+ * ========================================================================== */
+
+/* 1. BARRA DE CAMBIO DE VISTA (LISTA vs. MAZO 3D) */
+.view-mode-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.pick-cta-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-gold-outline {
+  background: var(--gold-dim);
+  border: 1px solid rgba(223, 192, 102, 0.58);
+  color: var(--gold);
+}
+
+/* 2. MODO MAZO TÁCTIL 3D (QUANT SWIPE DECK) */
+.swipe-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 18px;
+}
+
+.swipe-deck-stack {
+  position: relative;
+  width: 100%;
+  min-height: 360px;
+  perspective: 1300px;
+  touch-action: pan-y;
+}
+
+.swipe-card-wrap {
+  position: relative;
+  width: 100%;
+  z-index: 10;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+}
+
+.swipe-card-wrap.dragging {
+  cursor: grabbing;
+  transition: none !important;
+}
+
+/* Cartas traseras apiladas en profundidad 3D */
+.swipe-card-ghost {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(22, 27, 36, 0.78), rgba(11, 14, 20, 0.9));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.swipe-card-ghost.ghost-1 {
+  z-index: 6;
+  transform: translate3d(0, 12px, -30px) scale(0.955);
+  opacity: 0.72;
+}
+
+.swipe-card-ghost.ghost-2 {
+  z-index: 3;
+  transform: translate3d(0, 22px, -60px) scale(0.91);
+  opacity: 0.42;
+}
+
+/* Sellos luminosos al arrastrar izquierda/derecha */
+.swipe-stamp {
+  position: absolute;
+  top: 18px;
+  z-index: 25;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  border: 2px solid;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.08s linear;
+}
+
+.swipe-stamp-right {
+  left: 16px;
+  color: var(--green);
+  border-color: var(--green);
+  background: rgba(0, 230, 118, 0.16);
+  transform: rotate(-10deg);
+}
+
+.swipe-stamp-left {
+  right: 16px;
+  color: var(--red);
+  border-color: var(--red);
+  background: rgba(255, 59, 48, 0.16);
+  transform: rotate(10deg);
+}
+
+/* Controles táctiles debajo del Mazo */
+.swipe-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.swipe-ctrl-btn {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(18, 22, 30, 0.92);
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+  transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.swipe-ctrl-btn:active { transform: scale(0.9); }
+.swipe-ctrl-btn.ctrl-no { color: var(--red); border-color: rgba(255, 59, 48, 0.45); }
+.swipe-ctrl-btn.ctrl-flip { color: var(--gold); border-color: rgba(223, 192, 102, 0.48); width: 44px; height: 44px; font-size: 15px; }
+.swipe-ctrl-btn.ctrl-parlay { color: var(--gold); border-color: rgba(223, 192, 102, 0.55); background: var(--gold-dim); }
+.swipe-ctrl-btn.ctrl-bet { color: #03150B; background: linear-gradient(135deg, #2BFF93, #00D26A); border: none; box-shadow: 0 8px 22px -4px rgba(0, 230, 118, 0.55); }
+
+.swipe-hint {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* 3. BOLETO FLOTANTE DE COMBINADAS 3D (PARLAY DOCK) */
+.parlay-dock {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 84px;
+  max-width: 536px;
+  margin: 0 auto;
+  z-index: 62;
+  border-radius: 16px;
+  background: linear-gradient(165deg, rgba(22, 27, 36, 0.96) 0%, rgba(10, 13, 19, 0.98) 100%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(223, 192, 102, 0.52);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.8), 0 0 24px -8px rgba(212, 175, 55, 0.35);
+  overflow: hidden;
+  transform: translate3d(0, 130%, 0);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+
+.parlay-dock.visible {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.parlay-bar {
+  width: 100%;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  padding: 11px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.parlay-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.parlay-count-badge {
+  background: linear-gradient(135deg, #F6E299, #C89F2B);
+  color: #0B0E11;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.parlay-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.parlay-drawer {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  border-top: 1px solid transparent;
+}
+
+.parlay-dock.expanded .parlay-drawer {
+  max-height: 460px;
+  border-top-color: rgba(255, 255, 255, 0.08);
+  overflow-y: auto;
+}
+
+.parlay-drawer-body {
+  padding: 12px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.parlay-leg {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(6, 8, 12, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.parlay-leg-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.parlay-leg-event {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.parlay-leg-sel {
+  font-size: 11px;
+  color: var(--green);
+}
+
+.parlay-leg-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.parlay-odd-input {
+  width: 66px;
+  padding: 4px 6px;
+  border-radius: 7px;
+  background: #0B0E11;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+}
+
+.parlay-odd-input:focus { border-color: var(--gold); }
+
+.parlay-remove-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: rgba(255, 59, 48, 0.14);
+  border: 1px solid rgba(255, 59, 48, 0.35);
+  color: var(--red);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.parlay-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.parlay-metric-cell {
+  background: rgba(8, 11, 16, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 9px;
+  padding: 7px;
+  text-align: center;
+}
+
+.parlay-risk-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.parlay-risk-fill {
+  height: 100%;
+  transition: width 0.3s ease, background 0.3s ease;
+}
+
+.parlay-warn {
+  font-size: 11px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: rgba(255, 179, 0, 0.12);
+  border: 1px solid rgba(255, 179, 0, 0.4);
+  color: #FFE082;
+}
+
+.parlay-actions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+}
+
+/* Espacio extra en el fondo cuando el Parlay Dock está visible */
+body.has-parlay-dock {
+  padding-bottom: 162px;
+}

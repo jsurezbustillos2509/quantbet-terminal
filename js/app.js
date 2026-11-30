@@ -303,6 +303,7 @@ function applyDashboard(dash) {
 
   if (window.QuantLive) window.QuantLive.onDashboardUpdate(dash);
   if (window.QuantCharts) window.QuantCharts.onDashboardUpdate(dash);
+  if (window.QuantParlay) window.QuantParlay.syncContext(dash);
   const promptVal = dash.config.system_prompt_gemini || '';
   if ($('textarea-system-prompt') && document.activeElement !== $('textarea-system-prompt')) {
     $('textarea-system-prompt').value = promptVal;
@@ -746,7 +747,13 @@ function renderPicksList() {
     } else if (isStarted) {
       actionBtnHtml = `<button class="btn btn-secondary btn-sm" disabled>🔒 Partido Iniciado</button>`;
     } else {
-      actionBtnHtml = `<button class="btn btn-primary btn-sm btn-use-pick" data-pick-id="${escapeHtml(p.pick_id)}">Registrar en Bank</button>`;
+      const inParlay = window.QuantParlay && window.QuantParlay.hasPick(p.pick_id);
+      actionBtnHtml = `
+        <div class="pick-cta-group">
+          <button type="button" class="btn ${inParlay ? 'btn-gold-outline' : 'btn-secondary'} btn-sm btn-add-parlay" data-pick-id="${escapeHtml(p.pick_id)}">${inParlay ? '✔ Comb.' : '+ Comb.'}</button>
+          <button type="button" class="btn btn-primary btn-sm btn-use-pick" data-pick-id="${escapeHtml(p.pick_id)}">Apostar</button>
+        </div>
+      `;
     }
 
     return `
@@ -852,10 +859,71 @@ function renderPicksList() {
   });
 
   if (window.QuantLive) window.QuantLive.refreshCountdowns();
-  if (window.QuantGSAP) window.QuantGSAP.animateCards('#picks-list .pick-flip-scene');
+// Botones + Combinar (toma la cuota exacta ajustada en el Termómetro Metabet)
+  container.querySelectorAll('.btn-add-parlay').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const pick = allPicks.find((x) => x.pick_id === btn.dataset.pickId);
+      if (!pick || !window.QuantParlay) return;
+      const scene = btn.closest('.pick-flip-scene');
+      const metabetInput = scene ? scene.querySelector('.pick-metabet-input') : null;
+      const oddVal = metabetInput ? Number(metabetInput.value) : Number(pick.cuota_sharp_ref || 1.50);
+      window.QuantParlay.togglePick(pick, oddVal);
+    });
+  });
 
-  
+  if (window.QuantSwipeDeck) window.QuantSwipeDeck.setData(picks, state.dashboard);
+  if (window.QuantLive) window.QuantLive.refreshCountdowns();
+  if (window.QuantGSAP) window.QuantGSAP.animateCards('#picks-list .pick-flip-scene');
 }
+
+// Sincronizar estado visual de botones "+ Comb." cuando cambia el Boleto Flotante
+window.addEventListener('quant:parlayChanged', () => {
+  if (!window.QuantParlay) return;
+  document.querySelectorAll('.btn-add-parlay').forEach((btn) => {
+    const active = window.QuantParlay.hasPick(btn.dataset.pickId);
+    btn.textContent = active ? '✔ Comb.' : '+ Comb.';
+    btn.classList.toggle('btn-gold-outline', active);
+    btn.classList.toggle('btn-secondary', !active);
+  });
+});
+
+// Puente limpio para que Parlay Dock y Mazo 3D carguen tickets directo en Operar
+window.QuantAppBridge = {
+  loadSinglePickIntoOperar: (pick, metabetOdd) => {
+    if (!pick) return;
+    state.activePickOrigenId = pick.pick_id;
+    $('bet-tipo').value = 'SIMPLE';
+    $('bet-deporte').value = pick.deporte || 'Futbol';
+    $('bet-liga').value = pick.liga || '';
+    $('bet-mercado').value = pick.mercado || '1X2';
+    $('bet-evento').value = pick.evento || '';
+    $('bet-seleccion').value = pick.seleccion || '';
+    $('bet-cuota-sharp').value = pick.cuota_sharp_ref || '';
+    $('bet-cuota-metabet').value = metabetOdd || pick.cuota_sharp_ref || '';
+    $('bet-stake-range').value = Math.min(10, Math.max(1, pick.stake_sugerido || 2));
+    updateLiveEvCalculator();
+    updateStakeCalculator(true);
+    switchView('view-operar');
+    showToast(`Pick ${pick.pick_id} cargado desde el Mazo 3D.`, 'ok');
+  },
+  loadParlayIntoOperar: (p) => {
+    state.activePickOrigenId = (p.pick_ids && p.pick_ids.length) ? p.pick_ids.join(',') : 'MANUAL';
+    $('bet-tipo').value = 'COMBINADA';
+    $('bet-deporte').value = p.deporte || 'Futbol';
+    $('bet-liga').value = p.liga || 'Combinada';
+    $('bet-mercado').value = 'Combinada';
+    $('bet-evento').value = p.evento || '';
+    $('bet-seleccion').value = p.seleccion || '';
+    $('bet-cuota-sharp').value = p.cuota_sharp_ref || '';
+    $('bet-cuota-metabet').value = p.cuota_metabet || '';
+    $('bet-stake-range').value = Math.min(10, Math.max(1, p.stake_sugerido || 2));
+    $('bet-notas').value = p.notas || '';
+    updateLiveEvCalculator();
+    updateStakeCalculator(true);
+    switchView('view-operar');
+    showToast('Combinada cargada con Stake conservador sugerido. Revisa y confirma.', 'ok');
+  }
+};
 
 /* ============================================================================
  * VISTA 3: OPERAR, CALCULADORA +EV Y MEDIDOR DE STAKE
