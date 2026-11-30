@@ -301,6 +301,7 @@ function applyDashboard(dash) {
   renderApuestasList();
   updateStakeCalculator(true);
 
+  if (window.QuantLive) window.QuantLive.onDashboardUpdate(dash);
   const promptVal = dash.config.system_prompt_gemini || '';
   if ($('textarea-system-prompt') && document.activeElement !== $('textarea-system-prompt')) {
     $('textarea-system-prompt').value = promptVal;
@@ -738,6 +739,7 @@ function renderPicksList() {
             </div>
             <div class="ticket-event">${escapeHtml(p.evento)}</div>
             <div class="ticket-sel">${escapeHtml(p.mercado)}: <strong>${escapeHtml(p.seleccion)}</strong></div>
+            ${(!isStarted && p.fecha_partido_iso) ? `<div class="pick-countdown-bar" data-kickoff="${escapeHtml(p.fecha_partido_iso)}"><span class="cd-dot"></span><span class="cd-label">INICIA EN</span><span class="cd-timer mono">--:--:--</span></div>` : ''}
 
             <div class="ticket-meta">
               <span class="green bold">STAKE ${p.stake_sugerido}/10</span>
@@ -842,6 +844,9 @@ function renderPicksList() {
       }
     });
   });
+
+  if (window.QuantLive) window.QuantLive.refreshCountdowns();
+  if (window.QuantGSAP) window.QuantGSAP.animateCards('#picks-list .pick-flip-scene');
 
   
 }
@@ -1166,6 +1171,7 @@ function switchView(viewId) {
     btn.classList.toggle('active', btn.dataset.view === viewId);
   });
   if (window.QuantMotion) window.QuantMotion.onViewSwitch(viewId);
+  if (window.QuantGSAP) window.QuantGSAP.onViewSwitch(viewId);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 

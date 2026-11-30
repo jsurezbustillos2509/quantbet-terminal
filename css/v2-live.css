@@ -1,0 +1,177 @@
+/* ============================================================================
+ * QUANTBET TERMINAL v2.0 — BLOQUE 6A: CAPA WEBGL 3D, TICKER Y CRONÓMETROS
+ * ========================================================================== */
+
+/* 1. LIENZO WEBGL 3D DE FONDO (DETRÁS DE TODA LA INTERFAZ) */
+#webgl-bg-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.82;
+  transition: opacity 0.45s ease;
+}
+
+body.eco-mode #webgl-bg-canvas {
+  opacity: 0;
+  display: none;
+}
+
+/* Asegurar que el contenido flote limpiamente sobre el fondo 3D */
+.container {
+  position: relative;
+  z-index: 2;
+}
+
+/* Evitar conflicto entre animaciones CSS y el motor físico GSAP */
+body.gsap-ready .view-section.active,
+body.gsap-ready .stagger-ready {
+  animation: none !important;
+  filter: none !important;
+}
+
+/* 2. CINTA BURSÁTIL VIVA (LIVE TICKER ESTILO BLOOMBERG) */
+.live-ticker-wrap {
+  position: relative;
+  z-index: 25;
+  width: 100%;
+  overflow: hidden;
+  background: rgba(8, 11, 16, 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.18);
+  height: 30px;
+  display: flex;
+  align-items: center;
+}
+
+.live-ticker-wrap::before,
+.live-ticker-wrap::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 24px;
+  z-index: 2;
+  pointer-events: none;
+}
+.live-ticker-wrap::before {
+  left: 0;
+  background: linear-gradient(90deg, #06080B, transparent);
+}
+.live-ticker-wrap::after {
+  right: 0;
+  background: linear-gradient(270deg, #06080B, transparent);
+}
+
+.live-ticker-track {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  gap: 28px;
+  padding-left: 14px;
+  animation: tickerScroll 28s linear infinite;
+  will-change: transform;
+}
+
+.live-ticker-wrap:hover .live-ticker-track,
+.live-ticker-wrap:active .live-ticker-track {
+  animation-play-state: paused;
+}
+
+@keyframes tickerScroll {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+
+.ticker-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #B8C2CC;
+  letter-spacing: 0.03em;
+}
+
+.ticker-sep {
+  color: rgba(212, 175, 55, 0.45);
+  font-size: 10px;
+}
+
+.ticker-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  animation: pulse 1.6s infinite;
+}
+
+body.eco-mode .live-ticker-track {
+  animation: none !important;
+}
+
+/* 3. CRONÓMETROS EN VIVO SEGUNDO A SEGUNDO EN CADA PICK */
+.pick-countdown-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 4px 0 8px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(10, 14, 21, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.cd-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+}
+
+.cd-timer {
+  color: #EAECEF;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Pulso ámbar de urgencia cuando faltan menos de 30 minutos para el inicio */
+.pick-countdown-bar.cd-urgent {
+  border-color: rgba(255, 179, 0, 0.55);
+  background: rgba(255, 179, 0, 0.12);
+  color: var(--amber);
+  animation: urgentBreath 1.4s ease-in-out infinite;
+}
+
+.pick-countdown-bar.cd-urgent .cd-dot {
+  background: var(--amber);
+  box-shadow: 0 0 10px var(--amber);
+}
+
+.pick-countdown-bar.cd-urgent .cd-timer {
+  color: #FFE082;
+}
+
+.pick-countdown-bar.cd-live {
+  border-color: rgba(41, 121, 255, 0.5);
+  background: rgba(41, 121, 255, 0.14);
+  color: #82B1FF;
+}
+
+.pick-countdown-bar.cd-live .cd-dot {
+  background: #448AFF;
+  box-shadow: 0 0 8px #448AFF;
+}
+
+@keyframes urgentBreath {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 179, 0, 0.18); }
+  50% { box-shadow: 0 0 14px 1px rgba(255, 179, 0, 0.34); }
+}
