@@ -193,6 +193,7 @@ async function handleConnect() {
     const res = await apiCall('getDashboard');
     localStorage.setItem(STORAGE_KEYS.API_PIN, pin);
     $('auth-overlay').classList.add('hidden');
+    if (window.QuantEffects) window.QuantEffects.playUnlockSplash();
     applyDashboard(res);
     showToast('Terminal desbloqueada.', 'ok');
   } catch (err) {
@@ -223,13 +224,15 @@ async function handleScanDeporte() {
   btn.textContent = '⏳ Escaneando...';
 
   try {
-    showToast(`Escaneando ${deporte} con Embudo + Gemini IA...`, 'warn');
+    if (window.QuantEffects) window.QuantEffects.openRadar(deporte);
     const res = await apiCall('escanearDeporte', { deporte });
     if (res.dashboard) applyDashboard(res.dashboard);
+    if (res.picks_creados > 0 && window.QuantEffects) window.QuantEffects.celebrateWin();
     showToast(res.mensaje || 'Escaneo completado.', res.picks_creados > 0 ? 'ok' : 'warn');
   } catch (err) {
     showToast(err.message, 'error');
   } finally {
+    if (window.QuantEffects) window.QuantEffects.closeRadar();
     btn.disabled = false;
     btn.textContent = originalText;
   }
@@ -356,16 +359,20 @@ function renderHeroAndKpis() {
   const perfil = String(config.perfil_riesgo_actual || 'CONSERVADOR').toUpperCase();
   const meta = PERFIL_META[perfil] || PERFIL_META.CONSERVADOR;
 
-  // Hero Bankroll
-  $('kpi-bankroll').textContent = fmtMoney(activo.bankroll_actual_bob);
+  // Hero Bankroll con Odómetro 60 FPS
+  const odo = (el, val, fmt) => window.QuantEffects
+    ? window.QuantEffects.animateValue(el, val, fmt)
+    : (el.textContent = fmt(val));
+
+  odo($('kpi-bankroll'), activo.bankroll_actual_bob, (v) => fmtMoney(v));
 
   const perfilTag = $('kpi-perfil-tag');
   perfilTag.textContent = perfil;
   perfilTag.className = `tag ${meta.tagClass}`;
 
   const pnlHoyEl = $('kpi-pnl-hoy');
-  pnlHoyEl.textContent = `${activo.pnl_hoy_bob > 0 ? '+' : ''}${fmtMoney(activo.pnl_hoy_bob)} BOB`;
   pnlHoyEl.className = `mono bold ${colorClass(activo.pnl_hoy_bob)}`;
+  odo(pnlHoyEl, activo.pnl_hoy_bob, (v) => `${v > 0 ? '+' : ''}${fmtMoney(v)} BOB`);
 
   // Cálculo informativo del límite Stop-Loss diario en BOB
   const slKey = `stop_loss_${perfil.toLowerCase()}_pct`;
@@ -373,11 +380,11 @@ function renderHeroAndKpis() {
   const slBob = activo.bankroll_actual_bob * slPct;
   $('kpi-stop-loss-info').textContent = `${(slPct * 100).toFixed(0)}% (-${fmtMoney(slBob)} BOB)`;
 
-  // 6 KPIs Financieros
-  setKpiMetric('kpi-yield', fmtPct(activo.yield_pct), activo.yield_pct);
-  setKpiMetric('kpi-roi', fmtPct(activo.roi_pct), activo.roi_pct);
-  setKpiMetric('kpi-winrate', fmtPct(activo.win_rate_pct, false), activo.win_rate_pct >= 0.5 ? 1 : 0);
-  setKpiMetric('kpi-clv', fmtPct(activo.clv_medio_pct), activo.clv_medio_pct);
+  // 6 KPIs Financieros con Odómetro
+  setKpiMetric('kpi-yield', fmtPct(activo.yield_pct), activo.yield_pct, true);
+  setKpiMetric('kpi-roi', fmtPct(activo.roi_pct), activo.roi_pct, true);
+  setKpiMetric('kpi-winrate', fmtPct(activo.win_rate_pct, false), activo.win_rate_pct >= 0.5 ? 1 : 0, false, activo.win_rate_pct);
+  setKpiMetric('kpi-clv', fmtPct(activo.clv_medio_pct), activo.clv_medio_pct, true);
 
   const ddVal = Math.abs(Number(activo.drawdown_max_pct || 0));
   const ddEl = $('kpi-drawdown');
@@ -450,10 +457,20 @@ function renderChart() {
     ? curva.map((p) => (isBank ? p.saldo_bob : p.drawdown_pct))
     : [0];
 
+  const ctx = canvas.getContext('2d');
   const strokeColor = isBank ? '#00E676' : '#FF3B30';
-  const fillColor = isBank ? 'rgba(0, 230, 118, 0.14)' : 'rgba(255, 59, 48, 0.16)';
+  const grad = ctx.createLinearGradient(0, 0, 0, 195);
+  if (isBank) {
+    grad.addColorStop(0, 'rgba(0, 230, 118, 0.34)');
+    grad.addColorStop(0.65, 'rgba(212, 175, 55, 0.08)');
+    grad.addColorStop(1, 'rgba(6, 8, 11, 0.0)');
+  } else {
+    grad.addColorStop(0, 'rgba(255, 59, 48, 0.34)');
+    grad.addColorStop(1, 'rgba(6, 8, 11, 0.0)');
+  }
 
-  state.chartInstance = new Chart(canvas.getContext('2d'), {
+  const isEco = window.QuantMotion && window.QuantMotion.isEco();
+  state.chartInstance = new Chart(ctx, {
     type: 'line',
     data: {
       labels: labels,
@@ -461,15 +478,19 @@ function renderChart() {
         label: isBank ? 'Bankroll (BOB)' : 'Drawdown (%)',
         data: values,
         borderColor: strokeColor,
-        backgroundColor: fillColor,
-        borderWidth: 2,
-        pointRadius: curva.length <= 15 ? 3.5 : 1.5,
-        pointBackgroundColor: strokeColor,
+        backgroundColor: grad,
+        borderWidth: 2.5,
+        pointRadius: curva.length <= 15 ? 4 : 1.5,
+        pointHoverRadius: 6,
+        pointBackgroundColor: isBank ? '#DFC066' : '#FF3B30',
+        pointBorderColor: strokeColor,
+        pointBorderWidth: 1.5,
         fill: true,
-        tension: 0.25
+        tension: 0.32
       }]
     },
     options: {
+      animation: isEco ? false : { duration: 750, easing: 'easeOutQuart' },
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
@@ -1091,6 +1112,7 @@ async function submitLiquidacion(estado) {
     const res = await apiCall('liquidarApuesta', { apuesta_id, estado, cuota_cierre_sharp });
     closeLiquidarModal();
     applyDashboard(res.dashboard);
+    if (estado === 'GANADA' && window.QuantEffects) window.QuantEffects.celebrateWin();
     showToast(res.mensaje, estado === 'PERDIDA' ? 'warn' : 'ok');
   } catch (err) {
     showToast(err.message, 'error');
@@ -1194,10 +1216,15 @@ function showToast(msg, type = 'ok') {
   setTimeout(() => el.remove(), 4200);
 }
 
-function setKpiMetric(id, text, numVal) {
+function setKpiMetric(id, text, numVal, withSign = true, rawOverride = null) {
   const el = $(id);
-  el.textContent = text;
   el.className = `kpi-val mono ${colorClass(numVal)}`;
+  const target = rawOverride !== null ? Number(rawOverride || 0) : Number(numVal || 0);
+  if (window.QuantEffects) {
+    window.QuantEffects.animateValue(el, target, (v) => fmtPct(v, withSign));
+  } else {
+    el.textContent = text;
+  }
 }
 
 function colorClass(val) {
