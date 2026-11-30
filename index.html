@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="css/v2-live.css" />
   <link rel="stylesheet" href="css/v2-charts.css" />
   <link rel="stylesheet" href="css/v2-deck-parlay.css" />
+  <link rel="stylesheet" href="css/v2-lab.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.49.1/dist/apexcharts.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" defer></script>
@@ -33,6 +34,7 @@
   <script src="js/charts-pro.js" defer></script>
   <script src="js/parlay-dock.js" defer></script>
   <script src="js/swipe-deck.js" defer></script>
+  <script src="js/lab-montecarlo.js" defer></script>
   <script src="js/app.js" defer></script>
 </head>
 <body>
@@ -511,6 +513,131 @@
         </button>
       </div>
     </section>
+  <!-- ================================================================ -->
+    <!-- VISTA 5: LABORATORIO CUANTITATIVO (MONTE CARLO + DUELO IA vs TÚ) -->
+    <!-- ================================================================ -->
+    <section id="view-lab" class="view-section">
+      <!-- B2: DUELO ANIMADO "IA vs. TÚ" (RADAR DE ALFA) -->
+      <div class="card">
+        <div class="card-header" style="margin-bottom:10px;">
+          <div>
+            <h3>Duelo Cuantitativo: IA vs. Tú</h3>
+            <p class="muted-sm">Carrera acumulada en unidades planas (1u)</p>
+          </div>
+          <span id="lab-duel-alfa-badge" class="tag mono">ALFA: --</span>
+        </div>
+
+        <div class="duel-scoreboard mono">
+          <div class="duel-side side-user">
+            <span class="label-xs green">TU EJECUCIÓN</span>
+            <div class="duel-metric-row"><span>Win Rate</span><strong id="lab-duel-user-wr">0.0%</strong></div>
+            <div class="duel-metric-row"><span>Yield</span><strong id="lab-duel-user-yield">0.0%</strong></div>
+            <div class="duel-metric-row"><span>Neto 1u</span><strong id="lab-duel-user-u">0.00u</strong></div>
+          </div>
+
+          <div class="duel-vs-pill">VS</div>
+
+          <div class="duel-side side-ia">
+            <span class="label-xs amber">MODELO IA 100%</span>
+            <div class="duel-metric-row"><span>Win Rate</span><strong id="lab-duel-ia-wr">0.0%</strong></div>
+            <div class="duel-metric-row"><span>Yield</span><strong id="lab-duel-ia-yield">0.0%</strong></div>
+            <div class="duel-metric-row"><span>Neto 1u</span><strong id="lab-duel-ia-u">0.00u</strong></div>
+          </div>
+        </div>
+
+        <div id="apex-duel-chart" class="apex-lab-wrap"></div>
+        <div id="lab-duel-verdict" class="duel-verdict-box">Cargando datos comparativos...</div>
+      </div>
+
+      <!-- B1: SIMULADOR MONTE CARLO EN VIVO (150 ESCENARIOS A 90 DÍAS) -->
+      <div class="card">
+        <div class="card-header" style="margin-bottom:10px;">
+          <div>
+            <h3>Simulador Monte Carlo (90 Días)</h3>
+            <p id="lab-mc-bank-label" class="muted-sm mono">150 escenarios aleatorios en tiempo real</p>
+          </div>
+          <div style="text-align:right;">
+            <span id="lab-mc-ev-badge" class="tag tag-green mono">+2.30% EV</span>
+            <div id="lab-mc-breakeven" class="muted-sm mono" style="margin-top:3px;">Equilibrio: 60.6% WR</div>
+          </div>
+        </div>
+
+        <div class="lab-profile-row">
+          <button type="button" class="lab-prof-btn active" data-profile="CONSERVADOR">CONSERV. (0.5%)</button>
+          <button type="button" class="lab-prof-btn" data-profile="MODERADO">MODER. (0.75%)</button>
+          <button type="button" class="lab-prof-btn" data-profile="AGRESIVO">AGRES. (1.0%)</button>
+        </div>
+
+        <div class="lab-sliders-grid">
+          <div class="lab-slider-card">
+            <div class="lab-slider-head">
+              <span class="label-xs">CUOTA MEDIA</span>
+              <span id="lab-mc-odds-val" class="lab-slider-val">1.65</span>
+            </div>
+            <input id="lab-mc-odds" class="lab-range" type="range" min="1.35" max="2.20" step="0.01" value="1.65" />
+          </div>
+
+          <div class="lab-slider-card">
+            <div class="lab-slider-head">
+              <span class="label-xs">WIN RATE</span>
+              <span id="lab-mc-wr-val" class="lab-slider-val">62%</span>
+            </div>
+            <input id="lab-mc-wr" class="lab-range" type="range" min="40" max="78" step="1" value="62" />
+          </div>
+
+          <div class="lab-slider-card">
+            <div class="lab-slider-head">
+              <span class="label-xs">PICKS / DÍA</span>
+              <span id="lab-mc-picks-val" class="lab-slider-val">2/día</span>
+            </div>
+            <input id="lab-mc-picks" class="lab-range" type="range" min="1" max="6" step="1" value="2" />
+          </div>
+
+          <div class="lab-slider-card">
+            <div class="lab-slider-head">
+              <span class="label-xs">STAKE MEDIO</span>
+              <span id="lab-mc-stake-val" class="lab-slider-val">3/10 (1.50%)</span>
+            </div>
+            <input id="lab-mc-stake" class="lab-range" type="range" min="1" max="6" step="1" value="3" />
+          </div>
+        </div>
+
+        <div class="lab-toolbar">
+          <button type="button" id="btn-lab-sync-real" class="btn btn-secondary btn-sm">⚡ Cargar mis datos</button>
+          <button type="button" id="btn-lab-resim" class="btn btn-primary btn-sm">🎲 Re-simular 150 rutas</button>
+        </div>
+
+        <div id="apex-mc-chart" class="apex-lab-wrap"></div>
+
+        <div class="lab-mc-kpis">
+          <div class="lab-kpi-mini">
+            <span class="label-xs">P90 OPTIMISTA</span>
+            <div id="lab-mc-p90" class="val green">--</div>
+          </div>
+          <div class="lab-kpi-mini">
+            <span class="label-xs">P50 ESPERADO</span>
+            <div id="lab-mc-p50" class="val">--</div>
+          </div>
+          <div class="lab-kpi-mini">
+            <span class="label-xs">P10 ESTRÉS</span>
+            <div id="lab-mc-p10" class="val red">--</div>
+          </div>
+        </div>
+
+        <div class="lab-mc-kpis-row2">
+          <div class="lab-kpi-mini">
+            <span class="label-xs">PROB. TERMINAR EN VERDE</span>
+            <div id="lab-mc-prob-pos" class="val green">--%</div>
+          </div>
+          <div class="lab-kpi-mini">
+            <span class="label-xs">DRAWDOWN MÁX. MEDIANO</span>
+            <div id="lab-mc-mdd" class="val amber">--%</div>
+          </div>
+        </div>
+
+        <div id="lab-mc-verdict" class="duel-verdict-box">Mueve cualquier control para recalcular 150 futuros posibles.</div>
+      </div>
+    </section>
   </main>
 
   <!-- MODAL: LIQUIDAR APUESTA (CON CUOTA DE CIERRE PARA CLV) -->
@@ -580,6 +707,10 @@
       <span class="nav-ico">≡</span>
       <span>Tickets</span>
       <span id="badge-pendientes" class="nav-badge hidden">0</span>
+    </button>
+  <button class="nav-btn" data-view="view-lab">
+      <span class="nav-icon">🧪</span>
+      <span>Lab</span>
     </button>
   </nav>
 </body>

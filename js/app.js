@@ -304,6 +304,7 @@ function applyDashboard(dash) {
   if (window.QuantLive) window.QuantLive.onDashboardUpdate(dash);
   if (window.QuantCharts) window.QuantCharts.onDashboardUpdate(dash);
   if (window.QuantParlay) window.QuantParlay.syncContext(dash);
+  if (window.QuantLab) window.QuantLab.onDashboardUpdate(dash);
   const promptVal = dash.config.system_prompt_gemini || '';
   if ($('textarea-system-prompt') && document.activeElement !== $('textarea-system-prompt')) {
     $('textarea-system-prompt').value = promptVal;
@@ -1246,6 +1247,7 @@ function switchView(viewId) {
   });
   if (window.QuantMotion) window.QuantMotion.onViewSwitch(viewId);
   if (window.QuantGSAP) window.QuantGSAP.onViewSwitch(viewId);
+  if (viewId === 'view-lab' && window.QuantLab) window.QuantLab.onViewActivated();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 

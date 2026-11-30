@@ -1,0 +1,205 @@
+/* ============================================================================
+ * QUANTBET TERMINAL v2.0 — BLOQUE 6D: LABORATORIO CUANTITATIVO (MONTE CARLO + ALFA)
+ * ========================================================================== */
+
+/* Ajustar el dock inferior flotante a 5 pestañas limpias en móvil */
+.bottom-nav {
+  display: grid !important;
+  grid-template-columns: repeat(5, 1fr) !important;
+  padding: 0 4px;
+}
+
+.bottom-nav .nav-btn {
+  min-width: 0;
+  font-size: 10px;
+  padding: 6px 2px;
+}
+
+/* 1. DUELO ANIMADO "IA vs. TÚ" (RADAR DE ALFA) */
+.duel-scoreboard {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 8px;
+  align-items: stretch;
+  margin-bottom: 12px;
+}
+
+.duel-side {
+  background: rgba(8, 11, 16, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 10px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.duel-side.side-user {
+  border-top: 2px solid var(--green);
+}
+
+.duel-side.side-ia {
+  border-top: 2px solid var(--gold);
+}
+
+.duel-vs-pill {
+  align-self: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--gold);
+  background: var(--gold-dim);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+}
+
+.duel-metric-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.duel-verdict-box {
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(10, 14, 21, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+  color: #D5DCE4;
+  line-height: 1.45;
+}
+
+.apex-lab-wrap {
+  width: 100%;
+  min-height: 220px;
+}
+
+/* 2. SIMULADOR MONTE CARLO EN VIVO (90 DÍAS) */
+.lab-sliders-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.lab-slider-card {
+  background: rgba(8, 11, 16, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 11px;
+  padding: 9px 10px;
+}
+
+.lab-slider-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.lab-slider-val {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+input[type="range"].lab-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].lab-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #F6E299, #00E676);
+  border: 2px solid #06080B;
+  box-shadow: 0 0 10px rgba(0, 230, 118, 0.55);
+}
+
+input[type="range"].lab-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #F6E299, #00E676);
+  border: 2px solid #06080B;
+  box-shadow: 0 0 10px rgba(0, 230, 118, 0.55);
+}
+
+.lab-profile-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.lab-prof-btn {
+  padding: 7px 6px;
+  border-radius: 9px;
+  background: rgba(16, 21, 29, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+}
+
+.lab-prof-btn.active {
+  color: var(--gold);
+  border-color: rgba(223, 192, 102, 0.6);
+  background: var(--gold-dim);
+}
+
+.lab-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.lab-mc-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.lab-mc-kpis-row2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-top: 7px;
+}
+
+.lab-kpi-mini {
+  background: rgba(8, 11, 16, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+  padding: 8px 6px;
+  text-align: center;
+}
+
+.lab-kpi-mini .val {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 3px;
+}
