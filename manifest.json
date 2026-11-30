@@ -1,0 +1,19 @@
+{
+  "name": "QUANTBET TERMINAL",
+  "short_name": "QUANTBET",
+  "description": "Terminal Cuantitativa +EV y Auditoría de Rentabilidad IA",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#06080B",
+  "theme_color": "#06080B",
+  "icons": [
+    {
+      "src": "./assets/icon-quantbet.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

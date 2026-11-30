@@ -1,0 +1,213 @@
+/* ============================================================================
+ * QUANTBET TERMINAL v1.5 — CAPA FINTECH DE LUJO (REVOLUT METAL / APPLE CARD)
+ * Se carga después de css/styles.css para elevar materiales, luz y tipografía
+ * ========================================================================== */
+
+:root {
+  --bg: #06080B;
+  --surface: rgba(18, 22, 29, 0.78);
+  --surface-2: rgba(26, 31, 41, 0.84);
+  --border: rgba(255, 255, 255, 0.08);
+  --border-metallic: rgba(212, 175, 55, 0.28);
+  --gold: #DFC066;
+  --gold-dim: rgba(212, 175, 55, 0.14);
+  --green: #00E676;
+  --green-glow: rgba(0, 230, 118, 0.22);
+  --shadow-luxury: 0 18px 42px -12px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --radius: 16px;
+}
+
+/* Fondo obsidiana con iluminación ambiental sutil (cero lag GPU) */
+body {
+  background-color: #06080B;
+  background-image:
+    radial-gradient(circle at 14% -4%, rgba(0, 230, 118, 0.11), transparent 40%),
+    radial-gradient(circle at 90% 10%, rgba(212, 175, 55, 0.09), transparent 36%),
+    radial-gradient(circle at 50% 100%, rgba(41, 121, 255, 0.06), transparent 45%);
+  background-attachment: fixed;
+  padding-bottom: 98px;
+}
+
+/* Topbar de vidrio ahumado con línea metálica inferior */
+.topbar {
+  background: rgba(8, 10, 14, 0.74);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  padding: 12px 16px;
+}
+
+.logo-title {
+  letter-spacing: 0.14em;
+  background: linear-gradient(90deg, #FFFFFF 0%, #E7D08A 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.logo-dot {
+  box-shadow: 0 0 14px var(--green), 0 0 4px #FFFFFF;
+}
+
+/* Tarjetas Glassmorphism con brillo especular superior */
+.card {
+  position: relative;
+  background: linear-gradient(165deg, rgba(24, 29, 38, 0.84) 0%, rgba(13, 16, 22, 0.90) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-luxury);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0 18px auto 18px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+  pointer-events: none;
+}
+
+/* Tarjeta Hero tipo Revolut Metal / Black Card */
+.hero-card {
+  background:
+    radial-gradient(circle at 86% 12%, rgba(212, 175, 55, 0.18), transparent 48%),
+    radial-gradient(circle at 10% 90%, rgba(0, 230, 118, 0.14), transparent 52%),
+    linear-gradient(135deg, #1A202B 0%, #0D1118 52%, #080A0E 100%);
+  border: 1px solid var(--border-metallic);
+  box-shadow:
+    0 24px 48px -14px rgba(0, 0, 0, 0.85),
+    0 0 28px -10px rgba(212, 175, 55, 0.22),
+    inset 0 1px 0 rgba(246, 226, 153, 0.35);
+  overflow: hidden;
+}
+
+.hero-amount {
+  font-size: 34px;
+  letter-spacing: -0.03em;
+  background: linear-gradient(180deg, #FFFFFF 20%, #D9E2EC 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Cajas KPI pulidas */
+.kpi-box {
+  background: linear-gradient(180deg, rgba(22, 27, 36, 0.82), rgba(13, 16, 22, 0.88));
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 12px;
+  padding: 11px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Tarjetas de Picks y Tickets */
+.ticket-card {
+  background: linear-gradient(160deg, rgba(24, 30, 40, 0.88) 0%, rgba(15, 19, 26, 0.94) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 14px;
+  box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+/* Botones metálicos y primarios con luminiscencia controlada */
+.btn {
+  border-radius: 11px;
+  letter-spacing: 0.02em;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #2BFF93 0%, #00D26A 100%);
+  color: #03150B;
+  box-shadow: 0 8px 22px -6px rgba(0, 230, 118, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.btn-secondary {
+  background: rgba(28, 34, 45, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  color: #EAECEF;
+}
+
+.btn-mini {
+  background: var(--gold-dim);
+  border: 1px solid rgba(223, 192, 102, 0.42);
+  color: var(--gold);
+  border-radius: 8px;
+  padding: 5px 10px;
+}
+
+/* Inputs refinados */
+.field input, .field select, .field textarea, .radar-controls select, .compact-select {
+  background: rgba(7, 10, 14, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 10px;
+}
+
+.field input:focus, .field select:focus, .field textarea:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15);
+}
+
+.profile-btn, .turno-btn {
+  background: rgba(20, 25, 33, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+}
+
+.profile-btn.active, .turno-btn.active {
+  border-color: var(--gold);
+  background: linear-gradient(160deg, rgba(212, 175, 55, 0.18), rgba(0, 230, 118, 0.10));
+  box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.32), 0 8px 20px -10px rgba(212, 175, 55, 0.45);
+}
+
+/* Paneles internos y barra de Stake */
+.ev-panel, .stake-panel {
+  background: rgba(7, 10, 15, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+}
+
+.stake-bar-track {
+  height: 8px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* Modales de vidrio premium */
+.auth-card, .modal-card {
+  background: linear-gradient(165deg, rgba(22, 27, 36, 0.96) 0%, rgba(10, 13, 19, 0.98) 100%);
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  box-shadow: 0 28px 60px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+}
+
+.brand-badge {
+  background: var(--gold-dim);
+  color: var(--gold);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+}
+
+/* Dock inferior flotante tipo app nativa iOS / Revolut */
+.bottom-nav {
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  max-width: 536px;
+  margin: 0 auto;
+  height: 64px;
+  border-radius: 20px;
+  background: rgba(14, 18, 25, 0.82);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
+.nav-btn {
+  transition: transform 0.18s ease, color 0.18s ease;
+}
+.nav-btn:active { transform: scale(0.90); }
+.nav-btn.active {
+  color: var(--gold);
+  text-shadow: 0 0 14px rgba(223, 192, 102, 0.45);
+}
