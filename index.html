@@ -178,18 +178,101 @@
     </section>
 
     <!-- ================================================================ -->
-    <!-- VISTA 2: PICKS DEL DÍA (MOTOR IA - LISTO PARA SPRINT 2)          -->
+    <!-- VISTA 2: PICKS DEL DÍA, MULTI-DEPORTE Y AUDITORÍA IA             -->
     <!-- ================================================================ -->
     <section id="view-picks" class="view-section">
+      <!-- PANEL DE CONTROL RADAR MULTI-DEPORTE -->
       <div class="card">
-        <div class="card-header">
+        <div class="card-header" style="margin-bottom:10px;">
           <div>
             <h3>Radar de Picks IA (+EV)</h3>
-            <p class="muted-sm">Embudo Híbrido + Gemini Grounding en español</p>
+            <p class="muted-sm">Embudo Híbrido Multi-Deporte · Zona dulce 1.42–2.15</p>
           </div>
+          <button id="btn-update-results" class="btn btn-secondary btn-sm" title="Liquidar partidos concluidos vía /scores">🔄 Resultados</button>
+        </div>
+        <div class="radar-controls">
+          <select id="scan-sport-select" aria-label="Deporte a escanear">
+            <option value="Futbol">⚽ Fútbol</option>
+            <option value="Tenis">🎾 Tenis (ATP/WTA)</option>
+            <option value="LoL">🎮 League of Legends</option>
+            <option value="F1">🏎️ Fórmula 1</option>
+            <option value="NBA">🏀 NBA</option>
+          </select>
           <button id="btn-scan-now" class="btn btn-primary btn-sm">⚡ Escanear</button>
         </div>
       </div>
+
+      <!-- TABLERO DE RENTABILIDAD DEL MODELO IA (100% PICKS EMITIDOS) -->
+      <div class="card">
+        <div class="card-header" style="margin-bottom:10px;">
+          <div>
+            <h3>Auditoría Rentabilidad IA</h3>
+            <p id="ia-record-sub" class="muted-sm mono">0G - 0P - 0V · 0 cerrados</p>
+          </div>
+          <span id="ia-racha-badge" class="tag mono">Racha: 0</span>
+        </div>
+
+        <div class="ia-kpi-grid">
+          <div class="kpi-box">
+            <span class="label-xs">WIN RATE IA</span>
+            <div id="ia-winrate" class="kpi-val mono">0.0%</div>
+            <span id="ia-pendientes-sub" class="muted-sm mono">0 por liquidar</span>
+          </div>
+          <div class="kpi-box">
+            <span class="label-xs">PLANO (1u FIJA)</span>
+            <div id="ia-pnl-1u" class="kpi-val mono">0.00u</div>
+            <span id="ia-yield-1u" class="muted-sm mono">Yield 0.0%</span>
+          </div>
+          <div class="kpi-box">
+            <span class="label-xs">POR STAKE SUGERIDO</span>
+            <div id="ia-pnl-stake" class="kpi-val mono">0.00u</div>
+            <span id="ia-yield-stake" class="muted-sm mono">Yield 0.0%</span>
+          </div>
+          <div class="kpi-box">
+            <span class="label-xs">BASE AUDITORÍA</span>
+            <div id="ia-total-emitidos" class="kpi-val mono">0 picks</div>
+            <span class="muted-sm mono">Cuota Sharp Ref.</span>
+          </div>
+        </div>
+
+        <details style="margin-top:10px;">
+          <summary class="muted" style="cursor:pointer; font-size:12px;">Ver calibración por nivel de Stake (1-3 / 4-6 / 7-10)</summary>
+          <div class="table-scroll" style="margin-top:8px;">
+            <table class="fin-table">
+              <thead>
+                <tr>
+                  <th>Confianza</th>
+                  <th>Cerr.</th>
+                  <th>WR%</th>
+                  <th>P&amp;L (u)</th>
+                  <th>Yield</th>
+                </tr>
+              </thead>
+              <tbody id="ia-calibracion-body">
+                <tr><td colspan="5" class="muted center">Sin picks liquidados aún.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+
+      <!-- FILTROS DE TARJETAS (ABIERTOS / CONCLUIDOS / TODOS + DEPORTE) -->
+      <div class="picks-filter-bar">
+        <div class="seg-control">
+          <button id="btn-picks-abiertos" class="seg-btn active">Abiertos</button>
+          <button id="btn-picks-concluidos" class="seg-btn">Concluidos</button>
+          <button id="btn-picks-todos" class="seg-btn">Todos</button>
+        </div>
+        <select id="picks-filter-sport" class="compact-select" aria-label="Filtrar picks por deporte">
+          <option value="TODOS">Todos</option>
+          <option value="Futbol">Fútbol</option>
+          <option value="Tenis">Tenis</option>
+          <option value="LoL">LoL</option>
+          <option value="F1">F1</option>
+          <option value="NBA">NBA</option>
+        </select>
+      </div>
+
       <div id="picks-list" class="stack-gap"></div>
     </section>
 
@@ -238,6 +321,7 @@
                 <option value="Corners">Corners</option>
                 <option value="Tarjetas">Tarjetas</option>
                 <option value="Handicap">Handicap</option>
+                <option value="Ganador Partido">Ganador Partido (Tenis / NBA)</option>
                 <option value="Ganador Mapa/Serie">Ganador Mapa/Serie (LoL)</option>
                 <option value="Top 10/H2H">Top 10 / H2H (F1)</option>
               </select>

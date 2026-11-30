@@ -508,3 +508,69 @@ input[type="range"] {
   padding: 1px 5px;
   border-radius: 999px;
 }
+
+/* RADAR MULTI-DEPORTE Y AUDITORÍA IA */
+.radar-controls {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+.radar-controls select, .compact-select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+.compact-select { padding: 5px 8px; font-size: 12px; }
+
+.ia-kpi-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.picks-filter-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.tag-blue {
+  background: rgba(41, 121, 255, 0.16);
+  color: #69A5FF;
+  border-color: rgba(41, 121, 255, 0.45);
+}
+
+.pick-card-ganada { border-left: 3px solid var(--green); }
+.pick-card-perdida { border-left: 3px solid var(--red); opacity: 0.92; }
+.pick-card-void { border-left: 3px solid var(--muted); opacity: 0.88; }
+.pick-card-locked { border-left: 3px solid var(--amber); }
+
+.pick-result-banner {
+  margin-top: 10px;
+  padding: 9px 10px;
+  background: rgba(11, 14, 17, 0.7);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.pick-manual-liq {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--border);
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 6px;
+}
+.pick-manual-liq .btn { padding: 7px 6px; font-size: 11px; }

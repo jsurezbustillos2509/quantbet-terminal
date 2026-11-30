@@ -22,6 +22,8 @@ const state = {
   chartMode: 'bankroll',   // 'bankroll' | 'drawdown'
   histFilter: 'PENDIENTE', // 'PENDIENTE' | 'CERRADA' | 'TODAS'
   chartInstance: null,
+  picksStatusFilter: 'ABIERTOS', // 'ABIERTOS' | 'CONCLUIDOS' | 'TODOS'
+  picksSportFilter: 'TODOS',
   activePickOrigenId: 'MANUAL',
   busy: false
 };
@@ -83,8 +85,16 @@ function bindEvents() {
     btn.addEventListener('click', () => handleChangeTurno(btn.dataset.turno));
   });
 
-  // Escaneo IA en vivo (Embudo Híbrido + Gemini — Sprint 2)
-  $('btn-scan-now').addEventListener('click', handleScanFutbol);
+  // Escaneo Multi-Deporte + Actualización de Resultados IA + Filtros
+  $('btn-scan-now').addEventListener('click', handleScanDeporte);
+  $('btn-update-results').addEventListener('click', handleUpdateResultadosIA);
+  $('btn-picks-abiertos').addEventListener('click', () => setPicksStatusFilter('ABIERTOS', 'btn-picks-abiertos'));
+  $('btn-picks-concluidos').addEventListener('click', () => setPicksStatusFilter('CONCLUIDOS', 'btn-picks-concluidos'));
+  $('btn-picks-todos').addEventListener('click', () => setPicksStatusFilter('TODOS', 'btn-picks-todos'));
+  $('picks-filter-sport').addEventListener('change', (e) => {
+    state.picksSportFilter = e.target.value;
+    renderPicksList();
+  });
 
   // Formulario Operar + Calculadora Metabet +EV + Medidor Stake
   $('bet-cuota-sharp').addEventListener('input', updateLiveEvCalculator);
@@ -204,16 +214,17 @@ async function loadDashboard(showConfirmToast = false) {
   }
 }
 
-async function handleScanFutbol() {
+async function handleScanDeporte() {
   if (state.busy) return;
+  const deporte = $('scan-sport-select').value || 'Futbol';
   const btn = $('btn-scan-now');
   const originalText = btn.textContent;
   btn.disabled = true;
   btn.textContent = '⏳ Escaneando...';
 
   try {
-    showToast('Ejecutando Embudo Matemático + Gemini IA (~10 s)...', 'warn');
-    const res = await apiCall('escanearFutbol');
+    showToast(`Escaneando ${deporte} con Embudo + Gemini IA...`, 'warn');
+    const res = await apiCall('escanearDeporte', { deporte });
     if (res.dashboard) applyDashboard(res.dashboard);
     showToast(res.mensaje || 'Escaneo completado.', res.picks_creados > 0 ? 'ok' : 'warn');
   } catch (err) {
@@ -222,6 +233,51 @@ async function handleScanFutbol() {
     btn.disabled = false;
     btn.textContent = originalText;
   }
+}
+
+async function handleUpdateResultadosIA() {
+  if (state.busy) return;
+  const btn = $('btn-update-results');
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '⏳ Buscando...';
+
+  try {
+    const res = await apiCall('actualizarResultadosIA');
+    if (res.dashboard) applyDashboard(res.dashboard);
+    showToast(res.mensaje || 'Resultados actualizados.', res.liquidados > 0 ? 'ok' : 'warn');
+  } catch (err) {
+    showToast(err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = originalText;
+  }
+}
+
+async function handleLiquidarPickManual(pickId, estado_pick) {
+  if (state.busy) return;
+  let marcador_final = '';
+  if (estado_pick !== 'ABIERTO') {
+    const input = window.prompt(`Marcador final opcional para ${pickId} (${estado_pick}) — ej: 2-1 (deja vacío si no aplica):`, '');
+    if (input === null) return; // Usuario canceló
+    marcador_final = input.trim();
+  }
+
+  try {
+    const res = await apiCall('liquidarPickManual', { pick_id: pickId, estado_pick, marcador_final });
+    if (res.dashboard) applyDashboard(res.dashboard);
+    showToast(res.mensaje, estado_pick === 'PERDIDA' ? 'warn' : 'ok');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+function setPicksStatusFilter(status, activeBtnId) {
+  state.picksStatusFilter = status;
+  ['btn-picks-abiertos', 'btn-picks-concluidos', 'btn-picks-todos'].forEach((id) => {
+    $(id).classList.toggle('active', id === activeBtnId);
+  });
+  renderPicksList();
 }
 
 /* ============================================================================
@@ -237,6 +293,7 @@ function applyDashboard(dash) {
   renderProfilesAndTurnos();
   renderChart();
   renderCategoriasTable();
+  renderAuditoriaIA();
   renderPicksList();
   renderApuestasList();
   updateStakeCalculator(true);
@@ -477,17 +534,82 @@ function renderCategoriasTable() {
  * VISTA 2: PICKS DEL DÍA (LISTA PREPARADA PARA SPRINT 2)
  * ========================================================================== */
 
+function renderAuditoriaIA() {
+  const a = (state.dashboard && state.dashboard.auditoria_ia) || {
+    total_emitidos: 0, abiertos: 0, en_juego: 0, pendientes_resultado: 0,
+    cerrados: 0, ganadas: 0, perdidas: 0, voids: 0,
+    win_rate_pct: 0, pnl_1u: 0, yield_1u_pct: 0,
+    pnl_stake_u: 0, yield_stake_pct: 0, racha_ia: 0, calibracion_stake: []
+  };
+
+  $('ia-record-sub').textContent = `${a.ganadas}G - ${a.perdidas}P - ${a.voids}V · ${a.cerrados} liquidados`;
+
+  const rachaEl = $('ia-racha-badge');
+  rachaEl.textContent = a.racha_ia > 0 ? `Racha: +${a.racha_ia}W` : a.racha_ia < 0 ? `Racha: ${a.racha_ia}L` : 'Racha: 0';
+  rachaEl.className = `tag mono ${a.racha_ia > 0 ? 'tag-green' : a.racha_ia < 0 ? 'tag-red' : ''}`;
+
+  const wrEl = $('ia-winrate');
+  wrEl.textContent = `${(Number(a.win_rate_pct || 0) * 100).toFixed(1)}%`;
+  wrEl.className = `kpi-val mono ${a.win_rate_pct >= 0.55 ? 'green' : a.cerrados > 0 && a.win_rate_pct < 0.45 ? 'red' : ''}`;
+  $('ia-pendientes-sub').textContent = `${a.pendientes_resultado} por liquidar`;
+
+  const p1El = $('ia-pnl-1u');
+  p1El.textContent = `${a.pnl_1u > 0 ? '+' : ''}${Number(a.pnl_1u || 0).toFixed(2)}u`;
+  p1El.className = `kpi-val mono ${colorClass(a.pnl_1u)}`;
+  $('ia-yield-1u').textContent = `Yield ${fmtPct(a.yield_1u_pct)}`;
+
+  const pSEl = $('ia-pnl-stake');
+  pSEl.textContent = `${a.pnl_stake_u > 0 ? '+' : ''}${Number(a.pnl_stake_u || 0).toFixed(2)}u`;
+  pSEl.className = `kpi-val mono ${colorClass(a.pnl_stake_u)}`;
+  $('ia-yield-stake').textContent = `Yield ${fmtPct(a.yield_stake_pct)}`;
+
+  $('ia-total-emitidos').textContent = `${a.total_emitidos} picks`;
+
+  // Contadores en pestañas de filtro
+  const totalAbiertos = a.abiertos + a.en_juego + a.pendientes_resultado;
+  $('btn-picks-abiertos').textContent = `Abiertos (${totalAbiertos})`;
+  $('btn-picks-concluidos').textContent = `Concluidos (${a.cerrados})`;
+
+  // Tabla de calibración por nivel de Stake
+  const calBody = $('ia-calibracion-body');
+  const cal = a.calibracion_stake || [];
+  if (!cal.length || a.cerrados === 0) {
+    calBody.innerHTML = '<tr><td colspan="5" class="muted center">Sin picks liquidados aún.</td></tr>';
+  } else {
+    calBody.innerHTML = cal.map((c) => `
+      <tr>
+        <td>${escapeHtml(c.rango)}</td>
+        <td>${c.apuestas}</td>
+        <td>${(Number(c.win_rate_pct || 0) * 100).toFixed(0)}%</td>
+        <td class="${colorClass(c.pnl_stake_u)}">${c.pnl_stake_u > 0 ? '+' : ''}${Number(c.pnl_stake_u || 0).toFixed(2)}u</td>
+        <td class="${colorClass(c.yield_stake_pct)}">${fmtPct(c.yield_stake_pct)}</td>
+      </tr>
+    `).join('');
+  }
+}
+
 function renderPicksList() {
-  const picks = (state.dashboard && state.dashboard.picks) || [];
+  const allPicks = (state.dashboard && state.dashboard.picks) || [];
   const container = $('picks-list');
+
+  const picks = allPicks.filter((p) => {
+    const est = String(p.estado_pick || 'ABIERTO').toUpperCase();
+    const passStatus =
+      state.picksStatusFilter === 'TODOS' ||
+      (state.picksStatusFilter === 'ABIERTOS' && est === 'ABIERTO') ||
+      (state.picksStatusFilter === 'CONCLUIDOS' && est !== 'ABIERTO');
+    const passSport =
+      state.picksSportFilter === 'TODOS' ||
+      String(p.deporte || '').toLowerCase() === state.picksSportFilter.toLowerCase();
+    return passStatus && passSport;
+  });
 
   if (!picks.length) {
     container.innerHTML = `
       <div class="card center">
-        <p class="bold">Radar IA listo para Sprint 2</p>
+        <p class="bold">Sin picks en esta vista</p>
         <p class="muted" style="margin-top:6px;">
-          Aquí aparecerán los picks filtrados por tu Embudo Híbrido y auditados por Gemini con búsqueda web en vivo.
-          Mientras tanto, usa la pestaña <strong>Operar</strong> para probar tu calculadora Metabet y registrar apuestas en modo Simulación.
+          Cambia el filtro superior o selecciona un deporte y toca <strong>⚡ Escanear</strong> para analizar la jornada.
         </p>
       </div>
     `;
@@ -499,20 +621,103 @@ function renderPicksList() {
   const unitPct = (PERFIL_META[perfil] || PERFIL_META.CONSERVADOR).unitPct;
 
   container.innerHTML = picks.map((p) => {
-    const isPendingData = p.estado_dato === 'PENDIENTE_CONFIRMACION';
-    const badgeClass = isPendingData ? 'tag-amber' : 'tag-green';
-    const badgeText = isPendingData ? 'PENDIENTE CONF.' : 'CONFIRMADO';
+    const est = String(p.estado_pick || 'ABIERTO').toUpperCase();
+    const fase = String(p.fase_pick || 'ABIERTO').toUpperCase();
+    const isConcluido = est !== 'ABIERTO';
+    const isStarted = isConcluido || fase === 'EN_JUEGO' || fase === 'PENDIENTE_RESULTADO';
+
+    let badgeClass = 'tag-green';
+    let badgeText = 'CONFIRMADO';
+    let cardClass = '';
+
+    if (est === 'GANADA') {
+      badgeClass = 'tag-green';
+      badgeText = p.marcador_final ? `✔ GANADA (${p.marcador_final})` : '✔ GANADA';
+      cardClass = 'pick-card-ganada';
+    } else if (est === 'PERDIDA') {
+      badgeClass = 'tag-red';
+      badgeText = p.marcador_final ? `✖ PERDIDA (${p.marcador_final})` : '✖ PERDIDA';
+      cardClass = 'pick-card-perdida';
+    } else if (est === 'VOID') {
+      badgeClass = 'tag';
+      badgeText = '↺ VOID';
+      cardClass = 'pick-card-void';
+    } else if (fase === 'EN_JUEGO') {
+      badgeClass = 'tag-blue';
+      badgeText = '⏱ EN JUEGO';
+      cardClass = 'pick-card-locked';
+    } else if (fase === 'PENDIENTE_RESULTADO') {
+      badgeClass = 'tag-amber';
+      badgeText = '⏳ POR LIQUIDAR';
+      cardClass = 'pick-card-locked';
+    } else if (p.estado_dato === 'PENDIENTE_CONFIRMACION') {
+      badgeClass = 'tag-amber';
+      badgeText = 'PENDIENTE CONF.';
+    }
+
+    const fechaLabel = p.fecha_partido_iso
+      ? `${p.fecha_partido_iso.slice(8, 10)}/${p.fecha_partido_iso.slice(5, 7)} ${p.fecha_partido_iso.slice(11, 16)}`
+      : (p.hora_partido_gmt4 || '--:--');
+
     const montoSug = Math.max(1, round2(bankroll * unitPct * p.stake_sugerido));
     const probPct = p.prob_estimada_pct > 1 ? p.prob_estimada_pct : p.prob_estimada_pct * 100;
 
     const argsHtml = (p.args_estadisticos || []).map((a) => `<li>${escapeHtml(a)}</li>`).join('');
     const riesgosHtml = (p.riesgos_cualitativos || []).map((r) => `<li>${escapeHtml(r)}</li>`).join('');
 
+    // Bloque central: Calculadora Metabet si está abierto; Banner de Resultado IA si concluyó
+    let middleBlock = '';
+    if (isConcluido) {
+      const p1 = Number(p.pnl_ia_1u || 0);
+      const pS = Number(p.pnl_ia_stake || 0);
+      middleBlock = `
+        <div class="pick-result-banner mono">
+          <span>Marcador: <strong>${escapeHtml(p.marcador_final || '--')}</strong></span>
+          <span class="${colorClass(p1)}">1u: <strong>${p1 > 0 ? '+' : ''}${p1.toFixed(2)}u</strong></span>
+          <span class="${colorClass(pS)}">Stake: <strong>${pS > 0 ? '+' : ''}${pS.toFixed(2)}u</strong></span>
+        </div>
+      `;
+    } else if (!isStarted) {
+      middleBlock = `
+        <div class="row-2" style="margin-top:10px; align-items:end;">
+          <div class="field">
+            <label>Cuota en Metabet</label>
+            <input type="number" step="0.01" min="1.02" class="pick-metabet-input" data-sharp="${p.cuota_sharp_ref}" placeholder="${Number(p.cuota_sharp_ref || 1.60).toFixed(2)}" />
+          </div>
+          <div class="stake-calc-box">
+            <span class="label-xs">EV EN METABET</span>
+            <div class="mono bold pick-ev-out">--</div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Botones rápidos 1-clic para liquidar manualmente picks iniciados / vencidos
+    const manualLiqBlock = (!isConcluido && isStarted) ? `
+      <div class="pick-manual-liq">
+        <button class="btn btn-primary btn-manual-liq" data-id="${escapeHtml(p.pick_id)}" data-est="GANADA">✔ Ganada</button>
+        <button class="btn btn-danger btn-manual-liq" data-id="${escapeHtml(p.pick_id)}" data-est="PERDIDA">✖ Perdida</button>
+        <button class="btn btn-secondary btn-manual-liq" data-id="${escapeHtml(p.pick_id)}" data-est="VOID">↺ Void</button>
+      </div>
+    ` : '';
+
+    // Estado del botón de registro en Bank (bloqueado automáticamente al iniciar el partido)
+    let actionBtnHtml = '';
+    if (p.registrado_en_bank) {
+      actionBtnHtml = `<button class="btn btn-secondary btn-sm" disabled>✔ En tu Bank</button>`;
+    } else if (isConcluido) {
+      actionBtnHtml = `<button class="btn btn-secondary btn-sm" disabled>Concluido</button>`;
+    } else if (isStarted) {
+      actionBtnHtml = `<button class="btn btn-secondary btn-sm" disabled>🔒 Partido Iniciado</button>`;
+    } else {
+      actionBtnHtml = `<button class="btn btn-primary btn-sm btn-use-pick" data-pick-id="${escapeHtml(p.pick_id)}">Registrar en Bank</button>`;
+    }
+
     return `
-      <div class="ticket-card" data-pick-id="${escapeHtml(p.pick_id)}">
+      <div class="ticket-card ${cardClass}" data-pick-id="${escapeHtml(p.pick_id)}">
         <div class="ticket-top">
-          <span class="label-xs">${escapeHtml(p.deporte)} · ${escapeHtml(p.liga)} · ${escapeHtml(p.hora_partido_gmt4)} GMT-4</span>
-          <span class="tag ${badgeClass}">${badgeText}</span>
+          <span class="label-xs">${escapeHtml(p.deporte)} · ${escapeHtml(p.liga)} · ${escapeHtml(fechaLabel)} GMT-4</span>
+          <span class="tag ${badgeClass}">${escapeHtml(badgeText)}</span>
         </div>
         <div class="ticket-event">${escapeHtml(p.evento)}</div>
         <div class="ticket-sel">${escapeHtml(p.mercado)}: <strong>${escapeHtml(p.seleccion)}</strong></div>
@@ -528,38 +733,33 @@ function renderPicksList() {
           <div class="stake-bar-fill" style="width:${Math.min(100, p.stake_sugerido * 10)}%;"></div>
         </div>
 
-        <div class="row-2" style="margin-top:10px; align-items:end;">
-          <div class="field">
-            <label>Cuota en Metabet</label>
-            <input type="number" step="0.01" min="1.02" class="pick-metabet-input" data-sharp="${p.cuota_sharp_ref}" placeholder="${Number(p.cuota_sharp_ref || 1.60).toFixed(2)}" />
-          </div>
-          <div class="stake-calc-box">
-            <span class="label-xs">EV EN METABET</span>
-            <div class="mono bold pick-ev-out">--</div>
-          </div>
-        </div>
+        ${middleBlock}
+        ${manualLiqBlock}
 
         <details style="margin-top:10px;">
-          <summary class="muted" style="cursor:pointer;">Ver argumentos estadísticos y riesgos cualitativos</summary>
+          <summary class="muted" style="cursor:pointer;">Ver argumentos, riesgos y control manual</summary>
           <div style="margin-top:8px; font-size:12px;">
             <strong class="green">A favor:</strong>
             <ul style="padding-left:18px; margin:4px 0 8px;">${argsHtml || '<li>Sin detalle</li>'}</ul>
             <strong class="amber">Riesgos cualitativos:</strong>
-            <ul style="padding-left:18px; margin:4px 0;">${riesgosHtml || '<li>Sin detalle</li>'}</ul>
+            <ul style="padding-left:18px; margin:4px 0 8px;">${riesgosHtml || '<li>Sin detalle</li>'}</ul>
+            <div class="pick-manual-liq" style="margin-top:6px;">
+              <button class="btn btn-secondary btn-manual-liq" data-id="${escapeHtml(p.pick_id)}" data-est="GANADA">Marcar ✔</button>
+              <button class="btn btn-secondary btn-manual-liq" data-id="${escapeHtml(p.pick_id)}" data-est="PERDIDA">Marcar ✖</button>
+              <button class="btn btn-secondary btn-manual-liq" data-id="${escapeHtml(p.pick_id)}" data-est="${isConcluido ? 'ABIERTO' : 'VOID'}">${isConcluido ? '↺ Reabrir' : 'Marcar Void'}</button>
+            </div>
           </div>
         </details>
 
         <div class="ticket-footer">
           <span class="label-xs">${escapeHtml(p.pick_id)}</span>
-          <button class="btn btn-primary btn-sm btn-use-pick" data-pick-id="${escapeHtml(p.pick_id)}" ${p.registrado_en_bank ? 'disabled' : ''}>
-            ${p.registrado_en_bank ? '✔ Registrado' : 'Registrar en Bank'}
-          </button>
+          ${actionBtnHtml}
         </div>
       </div>
     `;
   }).join('');
 
-  // Enlazar calculadoras inline en cada tarjeta de Pick
+  // Enlazar calculadoras inline en tarjetas abiertas
   container.querySelectorAll('.pick-metabet-input').forEach((input) => {
     input.addEventListener('input', (e) => {
       const card = e.target.closest('.ticket-card');
@@ -577,13 +777,14 @@ function renderPicksList() {
     });
   });
 
-  // Botón de 1 clic: precarga el formulario Operar con los datos del Pick
+  // Botón de 1 clic: precarga el formulario Operar con los datos del Pick abierto
   container.querySelectorAll('.btn-use-pick').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const pick = picks.find((x) => x.pick_id === btn.dataset.pickId);
+      const pick = allPicks.find((x) => x.pick_id === btn.dataset.pickId);
       if (!pick) return;
       const card = btn.closest('.ticket-card');
-      const metabetTyped = card.querySelector('.pick-metabet-input').value;
+      const metabetInput = card.querySelector('.pick-metabet-input');
+      const metabetTyped = metabetInput ? metabetInput.value : '';
 
       state.activePickOrigenId = pick.pick_id;
       $('bet-tipo').value = 'SIMPLE';
@@ -600,6 +801,13 @@ function renderPicksList() {
       updateStakeCalculator(true);
       switchView('view-operar');
       showToast(`Pick ${pick.pick_id} cargado. Verifica la cuota en Metabet y confirma.`, 'ok');
+    });
+  });
+
+  // Botones de liquidación manual 1-clic
+  container.querySelectorAll('.btn-manual-liq').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      handleLiquidarPickManual(btn.dataset.id, btn.dataset.est);
     });
   });
 }
