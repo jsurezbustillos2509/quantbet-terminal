@@ -302,6 +302,7 @@ function applyDashboard(dash) {
   updateStakeCalculator(true);
 
   if (window.QuantLive) window.QuantLive.onDashboardUpdate(dash);
+  if (window.QuantCharts) window.QuantCharts.onDashboardUpdate(dash);
   const promptVal = dash.config.system_prompt_gemini || '';
   if ($('textarea-system-prompt') && document.activeElement !== $('textarea-system-prompt')) {
     $('textarea-system-prompt').value = promptVal;
@@ -441,6 +442,9 @@ function renderProfilesAndTurnos() {
 
 function renderChart() {
   const curva = (state.dashboard && state.dashboard.curva) || [];
+  if (window.QuantCharts && window.QuantCharts.renderMainChart(curva, state.chartMode)) {
+    return;
+  }
   const canvas = $('main-chart');
   if (!canvas || typeof Chart === 'undefined') return;
 
@@ -700,15 +704,32 @@ function renderPicksList() {
         </div>
       `;
     } else if (!isStarted) {
+      const sharpRef = Number(p.cuota_sharp_ref || 1.60);
+      const minOdd = Math.max(1.05, round2(sharpRef - 0.25));
+      const maxOdd = round2(sharpRef + 0.35);
+      const fairPct = Math.max(8, Math.min(92, ((sharpRef - minOdd) / (maxOdd - minOdd)) * 100));
+
       middleBlock = `
-        <div class="row-2" style="margin-top:10px; align-items:end;">
-          <div class="field">
-            <label>Cuota en Metabet</label>
-            <input type="number" step="0.01" min="1.02" class="pick-metabet-input" data-sharp="${p.cuota_sharp_ref}" placeholder="${Number(p.cuota_sharp_ref || 1.60).toFixed(2)}" />
+        <div class="ev-thermo-box" data-sharp="${sharpRef}" data-monto="${montoSug}" style="--fair-pct:${fairPct.toFixed(1)}%;">
+          <div class="ev-thermo-top">
+            <span class="label-xs">TERMÓMETRO CUOTA METABET</span>
+            <div class="ev-thermo-input-wrap">
+              <span class="label-xs">@</span>
+              <input type="number" step="0.01" min="1.02" class="pick-metabet-input" data-sharp="${sharpRef}" value="${sharpRef.toFixed(2)}" />
+            </div>
           </div>
-          <div class="stake-calc-box">
-            <span class="label-xs">EV EN METABET</span>
-            <div class="mono bold pick-ev-out">--</div>
+          <div class="ev-thermo-slider-wrap">
+            <div class="ev-fair-marker" title="Cuota justa Sharp: ${sharpRef.toFixed(2)}"></div>
+            <input type="range" class="ev-thermo-range" min="${minOdd.toFixed(2)}" max="${maxOdd.toFixed(2)}" step="0.01" value="${sharpRef.toFixed(2)}" />
+          </div>
+          <div class="ev-thermo-scale mono">
+            <span>${minOdd.toFixed(2)} (-EV)</span>
+            <span>Justa ${sharpRef.toFixed(2)}</span>
+            <span>${maxOdd.toFixed(2)} (+EV)</span>
+          </div>
+          <div class="ev-thermo-readout">
+            <span class="mono bold pick-ev-out">0.00% NEUTRO</span>
+            <span class="mono pick-net-out">+${fmtMoney(montoSug * (sharpRef - 1))} BOB netos</span>
           </div>
         </div>
       `;
@@ -789,23 +810,8 @@ function renderPicksList() {
     `;
   }).join('');
 
-  // Enlazar calculadoras inline en tarjetas abiertas
-  container.querySelectorAll('.pick-metabet-input').forEach((input) => {
-    input.addEventListener('input', (e) => {
-      const card = e.target.closest('.ticket-card');
-      const out = card.querySelector('.pick-ev-out');
-      const sharp = Number(e.target.dataset.sharp || 0);
-      const metabet = Number(e.target.value || 0);
-      if (sharp > 1 && metabet > 1) {
-        const ev = ((metabet / sharp) - 1) * 100;
-        out.textContent = `${ev >= 0 ? '+' : ''}${ev.toFixed(2)}%`;
-        out.className = `mono bold pick-ev-out ${ev >= 0 ? 'green' : 'red'}`;
-      } else {
-        out.textContent = '--';
-        out.className = 'mono bold pick-ev-out';
-      }
-    });
-  });
+  // Enlazar Termómetro Deslizante Metabet (+EV Slider + aura dinámica)
+  if (window.QuantCharts) window.QuantCharts.bindThermoSliders(container);
 
   // Botón de 1 clic: precarga el formulario Operar con los datos del Pick abierto
   container.querySelectorAll('.btn-use-pick').forEach((btn) => {

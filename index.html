@@ -19,7 +19,9 @@
   <link rel="stylesheet" href="css/motion-3d.css" />
   <link rel="stylesheet" href="css/effects-ui.css" />
   <link rel="stylesheet" href="css/v2-live.css" />
+  <link rel="stylesheet" href="css/v2-charts.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.49.1/dist/apexcharts.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
   <script src="js/motion-engine.js" defer></script>
@@ -27,6 +29,7 @@
   <script src="js/gsap-choreography.js" defer></script>
   <script src="js/effects-ui.js" defer></script>
   <script src="js/live-pulse.js" defer></script>
+  <script src="js/charts-pro.js" defer></script>
   <script src="js/app.js" defer></script>
 </head>
 <body>
@@ -134,7 +137,7 @@
         </div>
       </div>
 
-      <!-- GRÁFICO INTERACTIVO DE CURVA DE CAPITAL / DRAWDOWN -->
+      <!-- GRÁFICO INTERACTIVO DE CURVA DE CAPITAL / DRAWDOWN (APEXCHARTS PRO) -->
       <div class="card">
         <div class="card-header">
           <h3>Curva de Rendimiento</h3>
@@ -143,9 +146,37 @@
             <button id="btn-chart-drawdown" class="seg-btn">Drawdown %</button>
           </div>
         </div>
-        <div class="chart-wrap">
+        <div class="apex-main-wrap">
+          <div id="apex-main-chart"></div>
           <canvas id="main-chart"></canvas>
         </div>
+      </div>
+
+      <!-- MEDIDORES RADIALES EN VIVO + MAPA DE CALOR (28 DÍAS) -->
+      <div class="card">
+        <div class="card-header">
+          <h3>Cockpit de Eficiencia &amp; Mapa de Calor</h3>
+          <span class="label-xs">Últimos 28 días</span>
+        </div>
+        <div class="apex-radials-wrap">
+          <div class="radial-slot">
+            <div id="radial-wr-real"></div>
+            <div id="radial-wr-real-sub" class="radial-title">WIN RATE TÚ</div>
+          </div>
+          <div class="radial-slot">
+            <div id="radial-wr-ia"></div>
+            <div id="radial-wr-ia-sub" class="radial-title">WIN RATE IA</div>
+          </div>
+          <div class="radial-slot">
+            <div id="radial-escudo-sl"></div>
+            <div id="radial-escudo-sl-sub" class="radial-title">ESCUDO SL HOY</div>
+          </div>
+        </div>
+        <div class="heatmap-section-head">
+          <span class="label-xs">CALENDARIO DE P&amp;L DIARIO (BOB)</span>
+          <span class="label-xs mono">Toca un día para auditar</span>
+        </div>
+        <div id="apex-heatmap-chart" class="apex-heatmap-wrap"></div>
       </div>
 
       <!-- SELECTOR DE PERFIL DE RIESGO CON CANDADO ANTI-TILT -->
